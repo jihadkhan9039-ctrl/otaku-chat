@@ -1,39 +1,28 @@
 /* ================================
-   OTAKU CHAT - GLOBAL STYLES
+   OTAKU CHAT - JINNCHAT EDITION
    Anime Dark Theme: Black + Neon Purple
+   Responsive Pro Design
 ================================ */
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&family=Noto+Sans+JP:wght@300;400;700&display=swap');
 
 :root {
   --black: #050508;
   --dark: #0a0a12;
-  --dark2: #111120;
-  --dark3: #1a1a2e;
-  --card: #12121f;
-  --card2: #1e1e32;
+  --dark-purple: #130626;
+  --card-bg: rgba(255, 255, 255, 0.03);
   
   --purple: #7c3aed;
   --purple-light: #a855f7;
-  --purple-glow: #c084fc;
   --neon: #e879f9;
   --neon-cyan: #22d3ee;
   --gold: #fbbf24;
-  --green: #10b981;
-  --red: #ef4444;
   
   --text: #e2e8f0;
   --text-dim: #94a3b8;
-  --text-muted: #475569;
-  
   --border: rgba(124, 58, 237, 0.2);
-  --border-glow: rgba(168, 85, 247, 0.5);
   
-  --gradient: linear-gradient(135deg, #7c3aed, #a855f7, #e879f9);
-  --gradient-dark: linear-gradient(135deg, #1a0533, #2d1b69);
-  
-  --font-display: 'Orbitron', monospace;
+  --font-display: 'Orbitron', sans-serif;
   --font-body: 'Rajdhani', sans-serif;
-  --font-jp: 'Noto Sans JP', sans-serif;
 }
 
 *, *::before, *::after {
@@ -42,105 +31,184 @@
   padding: 0;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 body {
   background: var(--black);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.6;
   min-height: 100vh;
   overflow-x: hidden;
+  padding-bottom: 90px; /* মোবাইলে বটম নেভবার যেন কিছু ঢেকে না দেয় */
 }
 
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--dark); }
-::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--purple-light); }
-
-/* Buttons */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  border-radius: 8px;
-  border: none;
-  cursor: pointer;
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  transition: all 0.2s ease;
-  text-decoration: none;
-}
-
-.btn-primary {
-  background: var(--gradient);
-  color: white;
-  box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
-}
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 30px rgba(168, 85, 247, 0.6);
-}
-
-.btn-outline {
-  background: transparent;
-  color: var(--purple-light);
-  border: 1px solid var(--border-glow);
-}
-.btn-outline:hover {
-  background: rgba(124, 58, 237, 0.1);
-  border-color: var(--purple-light);
-}
-
-.btn-danger {
-  background: rgba(239, 68, 68, 0.15);
-  color: var(--red);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-}
-.btn-danger:hover { background: rgba(239, 68, 68, 0.25); }
-
-.btn-success {
-  background: rgba(16, 185, 129, 0.15);
-  color: var(--green);
-  border: 1px solid rgba(16, 185, 129, 0.3);
-}
-.btn-success:hover { background: rgba(16, 185, 129, 0.25); }
-
-.btn-sm { padding: 6px 14px; font-size: 13px; }
-.btn-lg { padding: 14px 28px; font-size: 17px; }
-
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none !important;
-}
-
-/* Cards */
-.card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+/* --- JinnChat Style Modern Cards --- */
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
   padding: 20px;
 }
 
-.card-glow {
-  border-color: var(--border-glow);
-  box-shadow: 0 0 20px rgba(124, 58, 237, 0.1);
+.card {
+  background: var(--card-bg);
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  text-decoration: none;
 }
 
-/* Inputs */
-input, textarea, select {
-  background: var(--dark3);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text);
+.card:hover {
+  background: rgba(124, 58, 237, 0.08);
+  border-color: var(--purple-light);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+}
+
+.card-icon {
+  font-size: 26px;
+  background: rgba(124, 58, 237, 0.1);
+  width: 55px;
+  height: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  border: 1px solid rgba(124, 58, 237, 0.2);
+}
+
+.card-content {
+  text-align: left;
+}
+
+.card-content h3 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  color: #fff;
+  margin-bottom: 2px;
+}
+
+.card-content p {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* --- Floating Bottom Navigation (Jinn Style) --- */
+.mobile-nav {
+  position: fixed;
+  bottom: 15px;
+  left: 15px;
+  right: 15px;
+  height: 70px;
+  background: rgba(10, 5, 20, 0.85);
+  backdrop-filter: blur(25px);
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+  z-index: 9999;
+}
+
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-decoration: none;
+  color: #64748b;
+  transition: 0.3s;
+  padding: 5px;
+}
+
+.nav-item.active {
+  color: var(--neon);
+  text-shadow: 0 0 10px var(--neon);
+}
+
+.nav-item span {
+  font-size: 22px;
+  margin-bottom: 2px;
+}
+
+.nav-item p {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* --- Hero Section --- */
+.hero-section {
+  text-align: center;
+  padding: 50px 20px;
+}
+
+.hero-section img {
+  width: 90px;
+  filter: drop-shadow(0 0 15px var(--purple));
+  margin-bottom: 12px;
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.hero-section h1 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: 2px;
+  background: linear-gradient(to bottom, #fff, var(--neon));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 5px;
+}
+
+.hero-subtitle {
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+/* --- Buttons --- */
+.hero-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 25px;
+}
+
+.btn-start {
+  background: var(--purple);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
+  box-shadow: 0 0 20px rgba(124, 58, 237, 0.4);
+}
+
+/* --- Responsive Adjustments --- */
+@media (max-width: 768px) {
+  .hero-section h1 { font-size: 1.6rem; }
+  .grid-container { 
+    grid-template-columns: 1fr; /* মোবাইলে সব এক কলামে আসবে */
+    padding: 15px;
+  }
+  .card {
+    padding: 15px;
+  }
+}
+
+/* Scrollbar Custom */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 10px; }  color: var(--text);
   font-family: var(--font-body);
   font-size: 15px;
   padding: 10px 14px;
