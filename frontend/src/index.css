@@ -307,3 +307,51 @@ label {
 .text-lg { font-size: 18px; }
 .font-display { font-family: var(--font-display); }
 .w-full { width: 100%; }
+/* Mobile Responsive Design */
+@media (max-width: 768px) {
+  /* লোগো এবং হেডার সেকশন ছোট করা */
+  .hero-section h1 {
+    font-size: 2rem !important;
+    letter-spacing: 2px;
+  }
+  
+  .hero-section img {
+    width: 60px !important;
+  }
+
+  /* কার্ড গ্রিড ঠিক করা - মোবাইলে একটার নিচে একটা দেখাবে */
+  .grid-container, .features-grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important; 
+    gap: 15px !important;
+    padding: 10px !important;
+  }
+
+  /* কার্ডগুলোর হাইট এবং প্যাডিং এডজাস্ট করা */
+  .card {
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 20px !important;
+  }
+
+  /* নেভিগেশন মেনু মোবাইলে হিজিবিজি লাগলে এটা হেল্প করবে */
+  nav {
+    flex-direction: column;
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .nav-links {
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  /* বাটনগুলো ফুল উইডথ করা যাতে ক্লিক করতে সুবিধা হয় */
+  .hero-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 90%;
+    margin: 0 auto;
+  }
+}
