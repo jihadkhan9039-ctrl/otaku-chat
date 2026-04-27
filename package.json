@@ -1,0 +1,14 @@
+{
+  "name": "otaku-chat",
+  "version": "1.0.0",
+  "description": "Otaku Chat - Anonymous random chat for anime lovers",
+  "scripts": {
+    "backend": "cd backend && npm run dev",
+    "frontend": "cd frontend && npm start",
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "start": "concurrently \"npm run backend\" \"npm run frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
