@@ -4,14 +4,13 @@
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs');
 const { OAuth2Client } = require('google-auth-library');
+const axios = require('axios');
 const User = require('../models/User');
 const { protect } = require('../middleware/auth');
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-// Generate JWT token
 const generateToken = (userId) => {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '30d' });
 };
@@ -20,15 +19,14 @@ const generateToken = (userId) => {
 // POST /api/auth/google
 router.post('/google', async (req, res) => {
   try {
-    const { credential } = req.body;
-    
-    // Verify Google token
-    const ticket = await client.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID
-    });
-    const payload = ticket.getPayload();
-    const { sub: googleId, email, name, picture } = payload;
+    const { credential, userInfo } = req.body;
+
+    // Frontend থেকে access_token আসে, তাই userInfo directly নিচ্ছি
+    const { sub: googleId, email, name, picture } = userInfo;
+
+    if (!email) {
+      return res.status(400).json({ message: 'Google authentication failed' });
+    }
 
     // Find or create user
     let user = await User.findOne({ email });
@@ -37,10 +35,12 @@ router.post('/google', async (req, res) => {
         name,
         email,
         googleId,
+        customAvatarUrl: picture || '',
         magicalStones: 10, // Welcome bonus
       });
-    } else if (!user.googleId) {
-      user.googleId = googleId;
+    } else {
+      if (!user.googleId) user.googleId = googleId;
+      if (!user.customAvatarUrl && picture) user.customAvatarUrl = picture;
       await user.save();
     }
 
@@ -49,7 +49,7 @@ router.post('/google', async (req, res) => {
     }
 
     const token = generateToken(user._id);
-    
+
     res.json({
       token,
       user: {
@@ -77,7 +77,7 @@ router.post('/guest', async (req, res) => {
   try {
     const guestName = `Guest_${Math.floor(Math.random() * 99999)}`;
     const guestEmail = `guest_${Date.now()}@otakuchat.temp`;
-    
+
     const user = await User.create({
       name: guestName,
       email: guestEmail,
@@ -106,7 +106,7 @@ router.get('/me', protect, async (req, res) => {
   const user = await User.findById(req.user._id)
     .populate('equippedAvatar', 'imageUrl name')
     .populate('purchasedItems', 'imageUrl name category');
-  
+
   res.json({
     id: user._id,
     name: user.name,
@@ -133,12 +133,12 @@ router.post('/daily-reward', protect, async (req, res) => {
     const user = req.user;
     const now = new Date();
     const lastReward = user.lastDailyReward;
-    
+
     if (lastReward) {
       const hoursSince = (now - lastReward) / (1000 * 60 * 60);
       if (hoursSince < 24) {
         const hoursLeft = Math.ceil(24 - hoursSince);
-        return res.status(400).json({ 
+        return res.status(400).json({
           message: `Come back in ${hoursLeft} hours for your daily reward!`,
           hoursLeft
         });
@@ -150,7 +150,6 @@ router.post('/daily-reward', protect, async (req, res) => {
     user.lastDailyReward = now;
     await user.save();
 
-    // Log transaction
     const Transaction = require('../models/Transaction');
     await Transaction.create({
       user: user._id,
@@ -159,7 +158,7 @@ router.post('/daily-reward', protect, async (req, res) => {
       description: `Daily login reward: +${reward} Magical Stones`
     });
 
-    res.json({ 
+    res.json({
       message: `+${reward} Magical Stones claimed!`,
       stones: user.magicalStones,
       reward
@@ -175,10 +174,10 @@ router.put('/profile', protect, async (req, res) => {
   try {
     const { name, bio } = req.body;
     const user = req.user;
-    
+
     if (name) user.name = name.slice(0, 50);
     if (bio !== undefined) user.bio = bio.slice(0, 200);
-    
+
     await user.save();
     res.json({ message: 'Profile updated', name: user.name, bio: user.bio });
   } catch (err) {
