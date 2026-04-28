@@ -7,10 +7,10 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
 const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const WHATSAPP = process.env.REACT_APP_WHATSAPP || '+8801XXXXXXXXX';
 
 export default function MarketPage() {
   const { user, refreshUser } = useAuth();
-  const [plans, setPlans] = useState([]);
   const [paymentRequests, setPaymentRequests] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState(null);
@@ -22,12 +22,8 @@ export default function MarketPage() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const [plansRes, myReqs] = await Promise.all([
-          axios.get(`${API}/payment/plans`),
-          axios.get(`${API}/payment/my-requests`),
-        ]);
-        setPlans(plansRes.data);
-        setPaymentRequests(myReqs.data);
+        const res = await axios.get(`${API}/payment/my-requests`);
+        setPaymentRequests(res.data);
       } catch {}
     };
     loadData();
@@ -41,7 +37,7 @@ export default function MarketPage() {
   };
 
   const submitPayment = async () => {
-    if (!txId.trim()) return toast.error('Please enter your WhatsApp transaction ID');
+    if (!txId.trim()) return toast.error('Transaction ID দাও');
     setSubmitting(true);
     try {
       const res = await axios.post(`${API}/payment/request`, {
@@ -54,7 +50,7 @@ export default function MarketPage() {
       const req = await axios.get(`${API}/payment/my-requests`);
       setPaymentRequests(req.data);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to submit request');
+      toast.error(err.response?.data?.message || 'Failed to submit');
     } finally {
       setSubmitting(false);
     }
@@ -67,165 +63,166 @@ export default function MarketPage() {
       toast.success(res.data.message + ' 👑');
       refreshUser();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to purchase premium');
+      toast.error(err.response?.data?.message || 'Failed');
     } finally {
       setBuyingWithStones(false);
     }
   };
 
   const statusColor = { pending: '#fbbf24', approved: 'var(--green)', rejected: 'var(--red)' };
-  const statusIcon = { pending: '⏳', approved: '✅', rejected: '❌' };
+  const statusIcon  = { pending: '⏳', approved: '✅', rejected: '❌' };
+
+  const premiumPlans = [
+    { type: 'premium_7days',  days: 3,  taka: 20, label: '7 Days Premium',  icon: '⚡', popular: false },
+    { type: 'premium_30days', days: 30, taka: 200, label: '30 Days Premium', icon: '🌟', popular: true  },
+  ];
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '32px 24px' }}>
+    <div style={{ maxWidth: 680, margin: '0 auto', padding: '20px 16px' }}>
+
       {/* Header */}
-      <div style={{ marginBottom: 32 }}>
+      <div style={{ marginBottom: 20 }}>
         <h1 style={{
-          fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 900,
+          fontFamily: 'var(--font-display)', fontSize: 20, fontWeight: 900,
           background: 'var(--gradient)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
-          marginBottom: 8,
+          marginBottom: 4,
         }}>💎 Market</h1>
-        <p style={{ color: 'var(--text-dim)' }}>Buy premium membership and magical stones</p>
+        <p style={{ color: 'var(--text-dim)', fontSize: 13 }}>Buy premium membership and magical stones</p>
       </div>
 
       {/* Balance */}
-      <div style={{ display: 'flex', gap: 16, marginBottom: 32, flexWrap: 'wrap' }}>
-        <div className="card" style={{ padding: '16px 24px' }}>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Your Stones</div>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 24, color: 'var(--purple-glow)' }}>✨ {user?.magicalStones || 0}</div>
+      <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
+        <div className="card" style={{ padding: '12px 18px', flex: 1, minWidth: 130 }}>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Your Stones</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: 20, color: 'var(--purple-glow)' }}>✨ {user?.magicalStones || 0}</div>
         </div>
-        <div className="card" style={{ padding: '16px 24px' }}>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Premium Status</div>
+        <div className="card" style={{ padding: '12px 18px', flex: 1, minWidth: 130 }}>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 4 }}>Premium Status</div>
           {user?.isPremium ? (
             <div>
               <span className="badge badge-premium">★ Premium Otaku</span>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 6 }}>
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                 Expires: {new Date(user.premiumExpiresAt).toLocaleDateString()}
               </div>
             </div>
           ) : (
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 16, color: 'var(--text-muted)' }}>Not Premium</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 14, color: 'var(--text-muted)' }}>Not Premium</div>
           )}
         </div>
       </div>
 
       {/* Premium Plans */}
-      <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, marginBottom: 16, color: 'var(--purple-glow)' }}>
+      <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, marginBottom: 12, color: 'var(--purple-glow)' }}>
         👑 Premium Plans
       </h2>
-      
-      <div className="grid-2" style={{ marginBottom: 32 }}>
-        {/* Taka plans */}
-        {[
-          { type: 'premium_7days', days: 7, taka: 15, label: '7 Days Premium', icon: '⚡', popular: false },
-          { type: 'premium_30days', days: 30, taka: 50, label: '30 Days Premium', icon: '🌟', popular: true },
-        ].map(plan => (
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
+        {premiumPlans.map(plan => (
           <div key={plan.type} className="card" style={{
             border: plan.popular ? '1px solid var(--border-glow)' : '1px solid var(--border)',
-            boxShadow: plan.popular ? '0 0 25px rgba(124,58,237,0.15)' : 'none',
+            boxShadow: plan.popular ? '0 0 20px rgba(124,58,237,0.12)' : 'none',
+            padding: '16px 18px',
             position: 'relative',
-            padding: 28,
-            textAlign: 'center',
           }}>
             {plan.popular && (
               <div style={{
-                position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)',
+                position: 'absolute', top: -10, left: 16,
                 background: 'var(--gradient)', color: 'white',
-                padding: '4px 16px', borderRadius: 100, fontSize: 12, fontWeight: 700,
+                padding: '2px 12px', borderRadius: 100, fontSize: 10, fontWeight: 700,
               }}>BEST VALUE</div>
             )}
-            <div style={{ fontSize: 40, marginBottom: 12 }}>{plan.icon}</div>
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 18, marginBottom: 8 }}>{plan.label}</h3>
-            <div style={{ fontSize: 32, fontWeight: 900, color: 'var(--purple-glow)', marginBottom: 4 }}>
-              ৳{plan.taka}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ fontSize: 28 }}>{plan.icon}</span>
+                <div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, color: 'var(--text)', marginBottom: 2 }}>{plan.label}</div>
+                  <div style={{ fontSize: 18, fontWeight: 900, color: 'var(--purple-glow)' }}>৳{plan.taka}</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Pay via BKash</div>
+                </div>
+              </div>
+              <button className="btn btn-primary btn-sm" onClick={() => openPaymentModal(plan.type, plan.label, plan.taka)}>
+                Buy Now
+              </button>
             </div>
-            <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>
-              Pay via WhatsApp
-            </div>
-            <ul style={{ listStyle: 'none', marginBottom: 24, textAlign: 'left' }}>
-              {['Premium Otaku badge', 'Access to VIP avatars', 'Unlimited custom avatars', 'Support the platform'].map(b => (
-                <li key={b} style={{ padding: '4px 0', fontSize: 14, color: 'var(--text-dim)', display: 'flex', gap: 8 }}>
+            <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: '4px 16px' }}>
+              {['Premium Otaku badge', 'VIP avatars', 'Unlimited custom avatars'].map(b => (
+                <span key={b} style={{ fontSize: 11, color: 'var(--text-dim)' }}>
                   <span style={{ color: 'var(--green)' }}>✓</span> {b}
-                </li>
+                </span>
               ))}
-            </ul>
-            <button className="btn btn-primary w-full" onClick={() => openPaymentModal(plan.type, plan.label, plan.taka)}>
-              Buy via WhatsApp
-            </button>
+            </div>
           </div>
         ))}
 
-        {/* Stones plan */}
-        <div className="card" style={{ padding: 28, textAlign: 'center', borderColor: 'rgba(251,191,36,0.2)' }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>✨</div>
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 18, marginBottom: 8 }}>30 Days with Stones</h3>
-          <div style={{ fontSize: 28, fontWeight: 900, color: 'var(--purple-glow)', marginBottom: 4 }}>250 ✨</div>
-          <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>Magical Stones</div>
-          <div style={{ color: 'var(--text-dim)', fontSize: 13, marginBottom: 24 }}>
-            You have: <strong style={{ color: 'var(--purple-glow)' }}>{user?.magicalStones || 0} stones</strong>
+        {/* Stones with premium */}
+        <div className="card" style={{ padding: '16px 18px', borderColor: 'rgba(251,191,36,0.25)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span style={{ fontSize: 28 }}>✨</span>
+              <div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, color: 'var(--text)', marginBottom: 2 }}>30 Days with Stones</div>
+                <div style={{ fontSize: 18, fontWeight: 900, color: 'var(--gold)' }}>250 ✨</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>You have: {user?.magicalStones || 0} stones</div>
+              </div>
+            </div>
+            <button
+              className="btn btn-sm"
+              style={{ background: 'linear-gradient(135deg, #b45309, #d97706)', color: 'white', border: 'none' }}
+              onClick={buyPremiumWithStones}
+              disabled={buyingWithStones || (user?.magicalStones || 0) < 250}
+            >
+              {buyingWithStones ? '...' : (user?.magicalStones || 0) >= 250 ? '⚡ Activate' : `Need ${250 - (user?.magicalStones || 0)} more`}
+            </button>
           </div>
-          <button
-            className="btn w-full"
-            style={{
-              background: 'linear-gradient(135deg, #b45309, #d97706)',
-              color: 'white', border: 'none',
-            }}
-            onClick={buyPremiumWithStones}
-            disabled={buyingWithStones || (user?.magicalStones || 0) < 250}
-          >
-            {buyingWithStones ? '...' : (user?.magicalStones || 0) >= 250 ? '⚡ Activate Premium' : `Need ${250 - (user?.magicalStones || 0)} more stones`}
-          </button>
         </div>
 
         {/* Stone Pack */}
-        <div className="card" style={{ padding: 28, textAlign: 'center' }}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>💎</div>
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 18, marginBottom: 8 }}>100 Magical Stones</h3>
-          <div style={{ fontSize: 28, fontWeight: 900, color: 'var(--purple-glow)', marginBottom: 4 }}>৳20</div>
-          <div style={{ color: 'var(--text-muted)', fontSize: 13, marginBottom: 20 }}>Pay via WhatsApp</div>
-          <div style={{ color: 'var(--text-dim)', fontSize: 13, marginBottom: 24 }}>
-            Spend in the avatar shop or save for premium!
+        <div className="card" style={{ padding: '16px 18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span style={{ fontSize: 28 }}>💎</span>
+              <div>
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, color: 'var(--text)', marginBottom: 2 }}>100 Magical Stones</div>
+                <div style={{ fontSize: 18, fontWeight: 900, color: 'var(--purple-glow)' }}>৳65</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Pay via BKash</div>
+              </div>
+            </div>
+            <button className="btn btn-outline btn-sm" onClick={() => openPaymentModal('stones_pack', '100 Magical Stones', 20)}>
+              Buy Stones
+            </button>
           </div>
-          <button
-            className="btn btn-outline w-full"
-            onClick={() => openPaymentModal('stones_pack', '100 Magical Stones', 20)}
-          >
-            Buy Stones
-          </button>
         </div>
       </div>
 
-      {/* Daily Reward Reminder */}
-      <div className="card" style={{ background: 'rgba(124,58,237,0.05)', marginBottom: 32, textAlign: 'center', padding: 24 }}>
-        <p style={{ color: 'var(--text-dim)', fontSize: 15 }}>
-          💡 <strong style={{ color: 'var(--purple-light)' }}>Free tip:</strong> Visit the home page daily to claim your free <strong style={{ color: 'var(--neon)' }}>+3 Magical Stones</strong>!
+      {/* Daily reminder */}
+      <div className="card" style={{ background: 'rgba(124,58,237,0.05)', marginBottom: 20, padding: '14px 16px' }}>
+        <p style={{ color: 'var(--text-dim)', fontSize: 13 }}>
+          💡 <strong style={{ color: 'var(--purple-light)' }}>Free tip:</strong> Daily claim করো <strong style={{ color: 'var(--neon)' }}>+3 Magical Stones</strong> free!
         </p>
       </div>
 
       {/* My Payment Requests */}
       {paymentRequests.length > 0 && (
         <div>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, marginBottom: 16, color: 'var(--purple-glow)' }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, marginBottom: 12, color: 'var(--purple-glow)' }}>
             📋 My Payment Requests
           </h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {paymentRequests.map(req => (
-              <div key={req._id} className="card" style={{ padding: '14px 20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <div key={req._id} className="card" style={{ padding: '12px 16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                   <div>
-                    <div style={{ fontWeight: 600, marginBottom: 4 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 2 }}>
                       {req.requestType.replace(/_/g, ' ').toUpperCase()}
                     </div>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       ৳{req.amountTaka} · {new Date(req.createdAt).toLocaleDateString()}
                     </div>
                     {req.adminNote && (
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                        Admin: {req.adminNote}
-                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>Admin: {req.adminNote}</div>
                     )}
                   </div>
-                  <div style={{ color: statusColor[req.status], fontWeight: 700 }}>
+                  <div style={{ color: statusColor[req.status], fontWeight: 700, fontSize: 13 }}>
                     {statusIcon[req.status]} {req.status.toUpperCase()}
                   </div>
                 </div>
@@ -238,34 +235,44 @@ export default function MarketPage() {
       {/* Payment Modal */}
       {modalOpen && selectedPlan && (
         <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          zIndex: 1000, padding: 20,
-        }}
-          onClick={() => setModalOpen(false)}
-        >
-          <div className="card card-glow" style={{ maxWidth: 480, width: '100%', padding: 32 }}
+          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.88)',
+          display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+          zIndex: 1000,
+        }} onClick={() => setModalOpen(false)}>
+          <div
+            className="card"
+            style={{
+              width: '100%', maxWidth: 560,
+              borderRadius: '20px 20px 0 0',
+              padding: '24px 20px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+            }}
             onClick={e => e.stopPropagation()}
           >
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 20, marginBottom: 20, color: 'var(--purple-glow)' }}>
+            {/* Handle bar */}
+            <div style={{ width: 40, height: 4, background: 'var(--border)', borderRadius: 10, margin: '0 auto 20px' }} />
+
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 16, marginBottom: 16, color: 'var(--purple-glow)' }}>
               💳 Payment Instructions
             </h3>
 
-            <div className="card" style={{ background: 'rgba(124,58,237,0.1)', marginBottom: 20, padding: 20 }}>
-              <p style={{ fontWeight: 700, marginBottom: 8 }}>📦 Order: {selectedPlan.label}</p>
-              <p style={{ color: 'var(--purple-glow)', fontWeight: 900, fontSize: 24, marginBottom: 12 }}>৳{selectedPlan.taka}</p>
-              <div style={{ fontSize: 14, color: 'var(--text-dim)', lineHeight: 1.8 }}>
+            <div style={{ background: 'rgba(124,58,237,0.08)', borderRadius: 12, border: '1px solid var(--border)', padding: 16, marginBottom: 16 }}>
+              <p style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>📦 Order: {selectedPlan.label}</p>
+              <p style={{ color: 'var(--purple-glow)', fontWeight: 900, fontSize: 22, marginBottom: 12 }}>৳{selectedPlan.taka}</p>
+              <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.9 }}>
                 <p>1. Send <strong style={{ color: 'var(--neon)' }}>৳{selectedPlan.taka}</strong> to our WhatsApp:</p>
-                <p style={{ fontFamily: 'var(--font-display)', color: 'var(--green)', fontSize: 18, margin: '8px 0' }}>
-                  {process.env.REACT_APP_WHATSAPP || '+880XXXXXXXXXX'}
-                </p>
+                <p style={{
+                  fontWeight: 700, color: 'var(--green)', fontSize: 16,
+                  margin: '6px 0', letterSpacing: 1,
+                }}>{WHATSAPP}</p>
                 <p>2. Screenshot the payment confirmation</p>
                 <p>3. Enter the Transaction ID below</p>
-                <p>4. Admin will verify and credit your account within 24 hours</p>
+                <p>4. Admin will verify within 24 hours</p>
               </div>
             </div>
 
-            <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: 12 }}>
               <label>Transaction ID / Reference *</label>
               <input
                 value={txId}
@@ -275,7 +282,7 @@ export default function MarketPage() {
               />
             </div>
 
-            <div style={{ marginBottom: 24 }}>
+            <div style={{ marginBottom: 20 }}>
               <label>Note (optional)</label>
               <input
                 value={userNote}
@@ -286,7 +293,12 @@ export default function MarketPage() {
             </div>
 
             <div style={{ display: 'flex', gap: 10 }}>
-              <button className="btn btn-primary" style={{ flex: 1 }} onClick={submitPayment} disabled={submitting || !txId.trim()}>
+              <button
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                onClick={submitPayment}
+                disabled={submitting || !txId.trim()}
+              >
                 {submitting ? '...' : '📤 Submit Request'}
               </button>
               <button className="btn btn-outline" onClick={() => setModalOpen(false)}>Cancel</button>
