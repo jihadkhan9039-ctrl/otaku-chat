@@ -1,28 +1,37 @@
-  /* ================================
+/* ================================
    OTAKU CHAT - JINNCHAT EDITION
    Anime Dark Theme: Black + Neon Purple
-   Responsive Pro Design
 ================================ */
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&family=Noto+Sans+JP:wght@300;400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&family=Noto+Sans+JP:wght@300;400&display=swap');
 
 :root {
   --black: #050508;
   --dark: #0a0a12;
-  --dark-purple: #130626;
-  --card-bg: rgba(255, 255, 255, 0.03);
-  
+  --dark2: #0d0d18;
+  --dark3: #111120;
+  --card: rgba(255, 255, 255, 0.03);
+  --card-hover: rgba(124, 58, 237, 0.08);
+
   --purple: #7c3aed;
   --purple-light: #a855f7;
+  --purple-glow: #c084fc;
   --neon: #e879f9;
   --neon-cyan: #22d3ee;
   --gold: #fbbf24;
-  
+  --green: #10b981;
+  --red: #ef4444;
+
   --text: #e2e8f0;
   --text-dim: #94a3b8;
+  --text-muted: #64748b;
   --border: rgba(124, 58, 237, 0.2);
-  
+  --border-glow: rgba(168, 85, 247, 0.4);
+
+  --gradient: linear-gradient(135deg, #a855f7, #e879f9);
+
   --font-display: 'Orbitron', sans-serif;
   --font-body: 'Rajdhani', sans-serif;
+  --font-jp: 'Noto Sans JP', sans-serif;
 }
 
 *, *::before, *::after {
@@ -35,83 +44,213 @@ body {
   background: var(--black);
   color: var(--text);
   font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
   min-height: 100vh;
   overflow-x: hidden;
-  padding-bottom: 90px; /* মোবাইলে বটম নেভবার যেন কিছু ঢেকে না দেয় */
+  padding-bottom: 90px;
 }
 
-/* --- JinnChat Style Modern Cards --- */
-.grid-container {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 16px;
-  padding: 20px;
+/* ================================
+   BUTTONS
+================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 12px;
+  font-family: var(--font-body);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s;
+  white-space: nowrap;
 }
 
+.btn-primary {
+  background: linear-gradient(135deg, var(--purple), var(--purple-light));
+  color: #fff;
+  box-shadow: 0 0 20px rgba(124, 58, 237, 0.35);
+}
+.btn-primary:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  box-shadow: 0 0 28px rgba(124, 58, 237, 0.5);
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--purple-light);
+  border: 1.5px solid rgba(124, 58, 237, 0.5);
+}
+.btn-outline:hover {
+  background: rgba(124, 58, 237, 0.1);
+  border-color: var(--purple-light);
+}
+
+.btn-sm  { padding: 7px 16px; font-size: 13px; }
+.btn-md  { padding: 10px 20px; font-size: 14px; }
+.btn-lg  { padding: 13px 28px; font-size: 15px; }
+
+/* ================================
+   CARDS
+================================ */
 .card {
-  background: var(--card-bg);
-  border-radius: 20px;
+  background: var(--card);
+  border-radius: 18px;
   border: 1px solid var(--border);
   padding: 18px;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s;
+}
+
+.card-glow:hover {
+  border-color: var(--border-glow);
+  box-shadow: 0 0 30px rgba(124, 58, 237, 0.12);
+}
+
+/* JinnChat style horizontal feature card */
+.feat-card {
+  background: var(--card);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  padding: 16px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  cursor: pointer;
-  backdrop-filter: blur(10px);
-  text-decoration: none;
+  gap: 14px;
+  transition: all 0.25s;
+  cursor: default;
 }
-
-.card:hover {
-  background: rgba(124, 58, 237, 0.08);
-  border-color: var(--purple-light);
-  transform: translateY(-3px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+.feat-card:hover {
+  background: var(--card-hover);
+  border-color: var(--border-glow);
+  transform: translateY(-2px);
 }
-
-.card-icon {
-  font-size: 26px;
-  background: rgba(124, 58, 237, 0.1);
-  width: 55px;
-  height: 55px;
+.feat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(124, 58, 237, 0.12);
+  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 16px;
-  border: 1px solid rgba(124, 58, 237, 0.2);
+  font-size: 22px;
+  flex-shrink: 0;
 }
-
-.card-content {
-  text-align: left;
-}
-
-.card-content h3 {
+.feat-title {
   font-family: var(--font-display);
-  font-size: 16px;
-  color: #fff;
-  margin-bottom: 2px;
-}
-
-.card-content p {
   font-size: 13px;
-  color: var(--text-dim);
+  color: var(--purple-glow);
+  margin-bottom: 3px;
+  letter-spacing: 0.5px;
+}
+.feat-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
 }
 
-/* --- Floating Bottom Navigation (Jinn Style) --- */
+/* Quick link cards */
+.quick-card {
+  background: var(--card);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  padding: 18px 14px;
+  text-align: center;
+  text-decoration: none;
+  display: block;
+  transition: all 0.25s;
+}
+.quick-card:hover {
+  background: var(--card-hover);
+  border-color: var(--border-glow);
+  transform: translateY(-2px);
+}
+.quick-icon { font-size: 26px; margin-bottom: 8px; }
+.quick-label { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.quick-desc  { font-size: 11px; color: var(--text-muted); }
+
+/* ================================
+   HERO SECTION
+================================ */
+.hero-section {
+  text-align: center;
+  padding: 44px 20px 36px;
+  position: relative;
+}
+.hero-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(124,58,237,0.12) 0%, transparent 70%);
+  border-radius: 24px;
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-section > * { position: relative; z-index: 1; }
+
+.hero-emoji {
+  font-size: 52px;
+  margin-bottom: 14px;
+  display: block;
+  animation: float 4s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-7px); }
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 7vw, 52px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  line-height: 1.15;
+  background: var(--gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 12px;
+}
+
+.hero-sub {
+  font-family: var(--font-jp);
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.hero-desc {
+  font-size: 14px;
+  color: var(--text-dim);
+  margin-bottom: 28px;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ================================
+   BOTTOM NAV (JinnChat Style)
+================================ */
 .mobile-nav {
   position: fixed;
-  bottom: 15px;
-  left: 15px;
-  right: 15px;
-  height: 70px;
-  background: rgba(10, 5, 20, 0.85);
-  backdrop-filter: blur(25px);
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  height: 64px;
+  background: rgba(10, 5, 20, 0.88);
+  backdrop-filter: blur(24px);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
   display: flex;
   justify-content: space-around;
   align-items: center;
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.6);
   z-index: 9999;
 }
 
@@ -120,24 +259,181 @@ body {
   flex-direction: column;
   align-items: center;
   text-decoration: none;
-  color: #64748b;
-  transition: 0.3s;
-  padding: 5px;
+  color: var(--text-muted);
+  transition: all 0.2s;
+  padding: 6px 10px;
+  border-radius: 12px;
+  min-width: 52px;
 }
-
 .nav-item.active {
   color: var(--neon);
-  text-shadow: 0 0 10px var(--neon);
 }
-
-.nav-item span {
-  font-size: 22px;
-  margin-bottom: 2px;
-}
-
-.nav-item p {
-  font-size: 10px;
+.nav-item .nav-icon { font-size: 20px; margin-bottom: 2px; }
+.nav-item .nav-label {
+  font-size: 9px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-}    
+}
+
+/* ================================
+   BADGES
+================================ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+.badge-premium {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #1a1000;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
+  animation: premiumPulse 2s ease-in-out infinite;
+}
+@keyframes premiumPulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(251, 191, 36, 0.3); }
+  50%       { box-shadow: 0 0 18px rgba(251, 191, 36, 0.6); }
+}
+.badge-online {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--green);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+/* ================================
+   AVATAR
+================================ */
+.avatar {
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--border);
+}
+.avatar-premium { border-color: var(--gold); box-shadow: 0 0 12px rgba(251,191,36,0.45); }
+.avatar-default {
+  background: linear-gradient(135deg, #2d1b69, #7c3aed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255,255,255,0.75);
+  border-radius: 50%;
+  border: 2px solid var(--border);
+}
+
+/* ================================
+   STONES
+================================ */
+.stones-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(124, 58, 237, 0.1);
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  padding: 5px 13px;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--purple-glow);
+}
+
+/* ================================
+   FORM ELEMENTS
+================================ */
+input, textarea, select {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 10px 14px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.2s;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--purple-light);
+  box-shadow: 0 0 10px rgba(168, 85, 247, 0.18);
+}
+input::placeholder, textarea::placeholder { color: var(--text-muted); }
+select option { background: var(--dark3); }
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* ================================
+   ANIMATIONS
+================================ */
+@keyframes fadeIn  { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideIn { from { opacity:0; transform:translateX(-20px); } to { opacity:1; transform:translateX(0); } }
+@keyframes spin    { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+
+.animate-fade { animation: fadeIn 0.3s ease; }
+.animate-spin { animation: spin 1s linear infinite; }
+
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--purple-light);
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+/* ================================
+   GRID UTILITIES
+================================ */
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+/* ================================
+   UTILITY
+================================ */
+.flex         { display: flex; }
+.flex-center  { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.gap-8  { gap: 8px; }
+.gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; }
+.mt-8   { margin-top: 8px; }
+.mt-16  { margin-top: 16px; }
+.mt-24  { margin-top: 24px; }
+.text-center { text-align: center; }
+.text-dim    { color: var(--text-dim); }
+.text-muted  { color: var(--text-muted); }
+.text-sm     { font-size: 12px; }
+.text-lg     { font-size: 17px; }
+.font-display { font-family: var(--font-display); }
+.w-full      { width: 100%; }
+.neon-text   { color: var(--neon); }
+.glow-text   { color: var(--purple-glow); }
+
+/* ================================
+   SCROLLBAR
+================================ */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(--purple); border-radius: 10px; }
+
+/* ================================
+   RESPONSIVE
+================================ */
+@media (max-width: 768px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .hero-title { letter-spacing: 1px; }
+}
+@media (max-width: 480px) {
+  .grid-3, .grid-4 { grid-template-columns: 1fr; }
+}
