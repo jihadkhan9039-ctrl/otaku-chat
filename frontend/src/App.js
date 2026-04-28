@@ -1,12 +1,12 @@
-// ================================
+
+ // ================================
 // APP.JS - JinnChat Edition (Jihad's Creation)
 // ================================
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import './App.css';
 
 // Pages
 import HomePage from './pages/HomePage';
@@ -26,37 +26,6 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-// Bottom Navigation Component for Mobile
-const BottomNav = () => {
-  const location = useLocation();
-  const isActive = (path) => location.pathname === path;
-
-  return (
-    <div className="mobile-nav">
-      <Link to="/" className={`nav-item ${isActive('/') ? 'active' : ''}`}>
-        <span>🏠</span>
-        <p>Home</p>
-      </Link>
-      <Link to="/chat" className={`nav-item ${isActive('/chat') ? 'active' : ''}`}>
-        <span>💬</span>
-        <p>Chat</p>
-      </Link>
-      <Link to="/shop" className={`nav-item ${isActive('/shop') ? 'active' : ''}`}>
-        <span>🛒</span>
-        <p>Shop</p>
-      </Link>
-      <Link to="/market" className={`nav-item ${isActive('/market') ? 'active' : ''}`}>
-        <span>💎</span>
-        <p>Market</p>
-      </Link>
-      <Link to="/profile" className={`nav-item ${isActive('/profile') ? 'active' : ''}`}>
-        <span>👤</span>
-        <p>Profile</p>
-      </Link>
-    </div>
-  );
-};
-
 function AppContent() {
   return (
     <BrowserRouter>
@@ -72,15 +41,15 @@ function AppContent() {
           error: { iconTheme: { primary: '#ef4444', secondary: '#1a1a2e' } },
         }}
       />
-      
+
       <Routes>
         {/* Public */}
         <Route path="/login" element={<LoginPage />} />
-        
+
         {/* Admin Panel */}
         <Route path="/admin/*" element={<AdminPage />} />
-        
-        {/* Main App with Navbar and BottomNav */}
+
+        {/* Main App with Navbar */}
         <Route path="/*" element={
           <>
             <Navbar />
@@ -97,7 +66,6 @@ function AppContent() {
                 <ProtectedRoute><ProfilePage /></ProtectedRoute>
               } />
             </Routes>
-            <BottomNav />
           </>
         } />
       </Routes>
@@ -115,4 +83,5 @@ function App() {
   );
 }
 
-export default App;
+export default App;     
+      
