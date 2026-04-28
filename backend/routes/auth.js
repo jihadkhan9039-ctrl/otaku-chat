@@ -5,7 +5,6 @@ const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
-const axios = require('axios');
 const User = require('../models/User');
 const { protect } = require('../middleware/auth');
 
