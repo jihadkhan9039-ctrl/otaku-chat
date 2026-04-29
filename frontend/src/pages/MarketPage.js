@@ -16,6 +16,7 @@ export default function MarketPage() {
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [txId, setTxId] = useState('');
   const [userNote, setUserNote] = useState('');
+  const [lastDigits, setLastDigits] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [buyingWithStones, setBuyingWithStones] = useState(false);
 
@@ -33,6 +34,7 @@ export default function MarketPage() {
     setSelectedPlan({ type, label, taka });
     setTxId('');
     setUserNote('');
+    setLastDigits('');
     setModalOpen(true);
   };
 
@@ -43,7 +45,7 @@ export default function MarketPage() {
       const res = await axios.post(`${API}/payment/request`, {
         requestType: selectedPlan.type,
         whatsappTxId: txId,
-        userNote,
+        userNote: lastDigits ? `Last 3 digits: ${lastDigits}${userNote ? ' | ' + userNote : ''}` : userNote,
       });
       toast.success(res.data.message);
       setModalOpen(false);
@@ -73,7 +75,7 @@ export default function MarketPage() {
   const statusIcon  = { pending: '⏳', approved: '✅', rejected: '❌' };
 
   const premiumPlans = [
-    { type: 'premium_7days',  days: 3,  taka: 20, label: '7 Days Premium',  icon: '⚡', popular: false },
+    { type: 'premium_7days',  days: 7,  taka: 20,  label: '7 Days Premium',  icon: '⚡', popular: false },
     { type: 'premium_30days', days: 30, taka: 200, label: '30 Days Premium', icon: '🌟', popular: true  },
   ];
 
@@ -137,7 +139,7 @@ export default function MarketPage() {
                 <div>
                   <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, color: 'var(--text)', marginBottom: 2 }}>{plan.label}</div>
                   <div style={{ fontSize: 18, fontWeight: 900, color: 'var(--purple-glow)' }}>৳{plan.taka}</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Pay via BKash</div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Pay via bKash</div>
                 </div>
               </div>
               <button className="btn btn-primary btn-sm" onClick={() => openPaymentModal(plan.type, plan.label, plan.taka)}>
@@ -184,10 +186,10 @@ export default function MarketPage() {
               <div>
                 <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, color: 'var(--text)', marginBottom: 2 }}>100 Magical Stones</div>
                 <div style={{ fontSize: 18, fontWeight: 900, color: 'var(--purple-glow)' }}>৳65</div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Pay via BKash</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Pay via bKash</div>
               </div>
             </div>
-            <button className="btn btn-outline btn-sm" onClick={() => openPaymentModal('stones_pack', '100 Magical Stones', 20)}>
+            <button className="btn btn-outline btn-sm" onClick={() => openPaymentModal('stones_pack', '100 Magical Stones', 65)}>
               Buy Stones
             </button>
           </div>
@@ -232,7 +234,7 @@ export default function MarketPage() {
         </div>
       )}
 
-      {/* Payment Modal */}
+      {/* Payment Modal — bottom sheet */}
       {modalOpen && selectedPlan && (
         <div style={{
           position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.88)',
@@ -244,35 +246,36 @@ export default function MarketPage() {
             style={{
               width: '100%', maxWidth: 560,
               borderRadius: '20px 20px 0 0',
-              padding: '24px 20px',
-              maxHeight: '90vh',
+              padding: '20px 18px 32px',
+              maxHeight: '85vh',
               overflowY: 'auto',
             }}
             onClick={e => e.stopPropagation()}
           >
             {/* Handle bar */}
-            <div style={{ width: 40, height: 4, background: 'var(--border)', borderRadius: 10, margin: '0 auto 20px' }} />
+            <div style={{ width: 36, height: 4, background: 'var(--border)', borderRadius: 10, margin: '0 auto 16px' }} />
 
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 16, marginBottom: 16, color: 'var(--purple-glow)' }}>
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 15, marginBottom: 14, color: 'var(--purple-glow)' }}>
               💳 Payment Instructions
             </h3>
 
-            <div style={{ background: 'rgba(124,58,237,0.08)', borderRadius: 12, border: '1px solid var(--border)', padding: 16, marginBottom: 16 }}>
-              <p style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>📦 Order: {selectedPlan.label}</p>
-              <p style={{ color: 'var(--purple-glow)', fontWeight: 900, fontSize: 22, marginBottom: 12 }}>৳{selectedPlan.taka}</p>
-              <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.9 }}>
-                <p>1. Send <strong style={{ color: 'var(--neon)' }}>৳{selectedPlan.taka}</strong> to our WhatsApp:</p>
-                <p style={{
-                  fontWeight: 700, color: 'var(--green)', fontSize: 16,
-                  margin: '6px 0', letterSpacing: 1,
-                }}>{WHATSAPP}</p>
+            {/* Order info */}
+            <div style={{ background: 'rgba(124,58,237,0.08)', borderRadius: 12, border: '1px solid var(--border)', padding: 14, marginBottom: 14 }}>
+              <p style={{ fontWeight: 700, fontSize: 12, marginBottom: 4 }}>📦 Order: {selectedPlan.label}</p>
+              <p style={{ color: 'var(--purple-glow)', fontWeight: 900, fontSize: 20, marginBottom: 10 }}>৳{selectedPlan.taka}</p>
+              <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.8 }}>
+                <p>1. Send <strong style={{ color: 'var(--neon)' }}>৳{selectedPlan.taka}</strong> to our bKash:</p>
+                <p style={{ fontWeight: 700, color: 'var(--green)', fontSize: 15, margin: '4px 0', letterSpacing: 1 }}>
+                  {WHATSAPP}
+                </p>
                 <p>2. Screenshot the payment confirmation</p>
                 <p>3. Enter the Transaction ID below</p>
                 <p>4. Admin will verify within 24 hours</p>
               </div>
             </div>
 
-            <div style={{ marginBottom: 12 }}>
+            {/* Transaction ID */}
+            <div style={{ marginBottom: 10 }}>
               <label>Transaction ID / Reference *</label>
               <input
                 value={txId}
@@ -282,8 +285,24 @@ export default function MarketPage() {
               />
             </div>
 
-            <div style={{ marginBottom: 20 }}>
-              <label>Note (optional)</label>
+            {/* Last 3 digits */}
+            <div style={{ marginBottom: 10 }}>
+              <label>Your Last 3 Digit Number</label>
+              <input
+                value={lastDigits}
+                onChange={e => setLastDigits(e.target.value.slice(0, 3))}
+                placeholder="e.g. 500"
+                maxLength={3}
+                style={{ marginTop: 6 }}
+              />
+              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                যে নম্বর থেকে টাকা পাঠিয়েছ তার শেষ ৩ সংখ্যা
+              </p>
+            </div>
+
+            {/* Optional note */}
+            <div style={{ marginBottom: 16 }}>
+              <label>Note (Optional)</label>
               <input
                 value={userNote}
                 onChange={e => setUserNote(e.target.value)}
@@ -292,6 +311,7 @@ export default function MarketPage() {
               />
             </div>
 
+            {/* Buttons */}
             <div style={{ display: 'flex', gap: 10 }}>
               <button
                 className="btn btn-primary"
