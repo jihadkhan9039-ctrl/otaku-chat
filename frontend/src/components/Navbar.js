@@ -1,4 +1,4 @@
-// ================================
+/// ================================
 // NAVBAR - JinnChat Style (Fixed)
 // ================================
 import React, { useState } from 'react';
@@ -36,35 +36,8 @@ export default function Navbar() {
     { path: '/market',  label: 'Market',  icon: '💎' },
   ];
 
-  // চ্যাট পেজে থাকলে সিম্পল টপ বার দেখাবে (জিন্নচ্যাটের স্ক্রিনশটের মতো)
-  if (isChatPage) {
-    return (
-      <nav style={{
-        background: 'rgba(5, 5, 8, 0.95)',
-        backdropFilter: 'blur(20px)',
-        borderBottom: '1px solid rgba(124, 58, 237, 0.2)',
-        padding: '0 15px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        height: 58,
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-      }}>
-        <button 
-          onClick={() => navigate('/')} 
-          style={{ background: 'none', border: 'none', color: '#fff', fontSize: '20px', cursor: 'pointer' }}
-        >
-          ←
-        </button>
-        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 900, fontSize: 14 }}>
-          {user ? `CHATTING AS ${user.name.toUpperCase()}` : 'ANONYMOUS CHAT'}
-        </span>
-        <div style={{ width: 24 }}></div> {/* Balance for flex */}
-      </nav>
-    );
-  }
+  // ✅ Chat page এ কোনো navbar দেখাবে না
+  if (isChatPage) return null;
 
   return (
     <>
@@ -183,18 +156,24 @@ export default function Navbar() {
         </div>
       </nav>
 
-      {/* নোট: মোবাইল বটম নেভবার এখন App.js থেকে নিয়ন্ত্রিত হচ্ছে, তাই এখান থেকে রিমুভ করা হয়েছে */}
-
       <style>{`
         @media (max-width: 768px) {
           .desktop-nav, .nav-name-mobile { display: none !important; }
         }
         .dropdown-item {
-          display: flex; alignItems: center; gap: 8;
-          padding: 9px 12px; borderRadius: 8;
-          text-decoration: none; color: #fff;
-          font-size: 13px; font-weight: 600; width: 100%;
-          background: none; border: none; cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 9px 12px;
+          border-radius: 8px;
+          text-decoration: none;
+          color: #fff;
+          font-size: 13px;
+          font-weight: 600;
+          width: 100%;
+          background: none;
+          border: none;
+          cursor: pointer;
         }
         .dropdown-item:hover { background: rgba(124,58,237,0.1); }
         .dropdown-item.logout { color: #ef4444; }
