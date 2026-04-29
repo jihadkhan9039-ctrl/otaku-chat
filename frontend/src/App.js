@@ -18,7 +18,11 @@ import Navbar from './components/Navbar';
 // Protected Route wrapper
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div className="flex-center" style={{ height: '100vh' }}><div className="spinner" /></div>;
+  if (loading) return (
+    <div className="flex-center" style={{ height: '100vh' }}>
+      <div className="spinner" />
+    </div>
+  );
   if (!user) return <Navigate to="/login" replace />;
   return children;
 };
@@ -28,10 +32,13 @@ const BottomNav = () => {
   const location = useLocation();
   const isActive = (path) => location.pathname === path;
 
+  // ✅ Chat page এ bottom nav সম্পূর্ণ hide
+  if (location.pathname === '/chat') return null;
+
   return (
     <div className="mobile-nav">
       <Link to="/" className={`nav-item ${isActive('/') ? 'active' : ''}`}>
-        <span>🏠</span>
+        <span>⛩️</span>
         <p>Home</p>
       </Link>
       <Link to="/chat" className={`nav-item ${isActive('/chat') ? 'active' : ''}`}>
@@ -54,16 +61,18 @@ const BottomNav = () => {
   );
 };
 
-// Main Layout to handle Conditional BottomNav
+// Main Layout
 const MainLayout = () => {
   const location = useLocation();
-  // এখানে চেক হচ্ছে ইউজার চ্যাট পেজে আছে কি না
   const isChatPage = location.pathname === '/chat';
 
   return (
     <>
+      {/* ✅ Navbar — chat page এ Navbar.js এর ভেতর থেকেই null return করবে */}
       <Navbar />
-      <div className="main-content">
+
+      {/* ✅ Chat page এ padding-bottom থাকবে না, অন্য page এ থাকবে */}
+      <div className="main-content" style={isChatPage ? { paddingBottom: 0 } : {}}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/chat" element={<ChatPage />} />
@@ -72,8 +81,9 @@ const MainLayout = () => {
           <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         </Routes>
       </div>
-      {/* চ্যাট পেজে থাকলে বটম নেভবার রেন্ডার হবে না */}
-      {!isChatPage && <BottomNav />}
+
+      {/* ✅ Chat page এ BottomNav দেখাবে না */}
+      <BottomNav />
     </>
   );
 };
@@ -97,7 +107,7 @@ function AppContent() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin/*" element={<AdminPage />} />
-        {/* বাকি সব পেজ MainLayout এর ভেতর দিয়ে যাবে */}
+        {/* বাকি সব পেজ MainLayout এর ভেতর দিয়ে যাবে */}
         <Route path="/*" element={<MainLayout />} />
       </Routes>
     </BrowserRouter>
