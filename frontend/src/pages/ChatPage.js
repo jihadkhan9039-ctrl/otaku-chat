@@ -1,3 +1,4 @@
+
 // ================================
 // CHAT PAGE - JinnChat Style
 // ================================
@@ -146,7 +147,7 @@ export default function ChatPage() {
   if (status === 'searching') {
     return (
       <div style={{
-        height: 'calc(100vh - 58px)',
+        height: '100vh', // ✅ Fixed
         display: 'flex', flexDirection: 'column',
         background: 'var(--black)',
       }}>
@@ -210,7 +211,7 @@ export default function ChatPage() {
   if (status === 'idle') {
     return (
       <div style={{
-        height: 'calc(100vh - 58px)',
+        height: '100vh', // ✅ Fixed
         display: 'flex', flexDirection: 'column',
         background: 'var(--black)',
       }}>
@@ -241,7 +242,7 @@ export default function ChatPage() {
   // ── Connected / Disconnected state ──
   return (
     <div style={{
-      height: 'calc(100vh - 58px)',
+      height: '100vh', // ✅ Fixed
       display: 'flex', flexDirection: 'column',
       background: 'var(--black)',
       position: 'relative',
