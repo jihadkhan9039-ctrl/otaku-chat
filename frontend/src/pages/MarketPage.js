@@ -1,4 +1,4 @@
-// ================================
+    // ================================
 // MARKET PAGE
 // ================================
 import React, { useState, useEffect } from 'react';
@@ -274,6 +274,19 @@ export default function MarketPage() {
               </div>
             </div>
 
+            {/* Buttons — উপরে */}
+            <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+              <button
+                className="btn btn-primary"
+                style={{ flex: 1 }}
+                onClick={submitPayment}
+                disabled={submitting || !txId.trim()}
+              >
+                {submitting ? '...' : '📤 Submit Request'}
+              </button>
+              <button className="btn btn-outline" onClick={() => setModalOpen(false)}>Cancel</button>
+            </div>
+
             {/* Transaction ID */}
             <div style={{ marginBottom: 10 }}>
               <label>Transaction ID / Reference *</label>
@@ -301,7 +314,7 @@ export default function MarketPage() {
             </div>
 
             {/* Optional note */}
-            <div style={{ marginBottom: 16 }}>
+            <div style={{ marginBottom: 8 }}>
               <label>Note (Optional)</label>
               <input
                 value={userNote}
@@ -310,22 +323,9 @@ export default function MarketPage() {
                 style={{ marginTop: 6 }}
               />
             </div>
-
-            {/* Buttons */}
-            <div style={{ display: 'flex', gap: 10 }}>
-              <button
-                className="btn btn-primary"
-                style={{ flex: 1 }}
-                onClick={submitPayment}
-                disabled={submitting || !txId.trim()}
-              >
-                {submitting ? '...' : '📤 Submit Request'}
-              </button>
-              <button className="btn btn-outline" onClick={() => setModalOpen(false)}>Cancel</button>
-            </div>
           </div>
         </div>
       )}
     </div>
   );
-}
+}            
