@@ -30,6 +30,11 @@ export default function ChatPage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('spam');
   const [menuOpen, setMenuOpen] = useState(false);
+  
+  // --- New States for Word Limit ---
+  const [wordLimit, setWordLimit] = useState({ used: 0, limit: 2500, remaining: 2500 });
+  const [boostLoading, setBoostLoading] = useState(false);
+
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const inputRef = useRef(null);
@@ -93,6 +98,16 @@ export default function ChatPage() {
       setPartnerInfo(null);
     });
 
+    // --- New Socket Listeners ---
+    s.on('word_limit_update', (data) => {
+      setWordLimit(data);
+    });
+
+    s.on('word_limit_reached', (data) => {
+      setWordLimit(data);
+      toast.error(data.message, { duration: 5000 });
+    });
+
     s.on('error_msg', (msg) => toast.error(msg));
 
     setSocket(s);
@@ -120,6 +135,27 @@ export default function ChatPage() {
   const handleBack = () => {
     handleStopChat();
     navigate('/');
+  };
+
+  // --- Boost Word Limit Function ---
+  const handleBoostWordLimit = async () => {
+    if (boostLoading) return;
+    setBoostLoading(true);
+    try {
+      const res = await axios.post(`${API}/shop/boost-word-limit`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setWordLimit(prev => ({
+        ...prev,
+        limit: res.data.newLimit,
+        remaining: res.data.newLimit - prev.used
+      }));
+      toast.success(res.data.message);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to boost');
+    } finally {
+      setBoostLoading(false);
+    }
   };
 
   const handleSendMessage = (e) => {
@@ -159,7 +195,6 @@ export default function ChatPage() {
   if (status === 'idle') {
     return (
       <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--black)' }}>
-        {/* Top bar */}
         <div style={{
           padding: '12px 16px',
           background: 'var(--dark2)',
@@ -282,6 +317,49 @@ export default function ChatPage() {
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {/* Word Limit Indicator - NEW */}
+          {user && !user.isPremium && status === 'connected' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{
+                background: 'rgba(251,191,36,0.12)',
+                border: '1px solid rgba(251,191,36,0.3)',
+                borderRadius: 20, padding: '3px 10px',
+                fontSize: 11, color: '#fbbf24', fontWeight: 600,
+                display: 'flex', alignItems: 'center', gap: 4,
+              }}>
+                📝 {wordLimit.used} / {wordLimit.limit}
+              </div>
+              <button
+                onClick={handleBoostWordLimit}
+                disabled={boostLoading}
+                title="Use 2 stones for +150 words"
+                style={{
+                  background: 'rgba(124,58,237,0.2)',
+                  border: '1px solid rgba(124,58,237,0.4)',
+                  borderRadius: 20, padding: '3px 10px',
+                  fontSize: 11, color: 'var(--purple-light)',
+                  fontWeight: 600, cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: 4,
+                  opacity: boostLoading ? 0.5 : 1,
+                }}
+              >
+                🪨 +150w
+              </button>
+            </div>
+          )}
+
+          {/* Premium Unlimited Badge - NEW */}
+          {user?.isPremium && status === 'connected' && (
+            <div style={{
+              background: 'rgba(251,191,36,0.12)',
+              border: '1px solid rgba(251,191,36,0.3)',
+              borderRadius: 20, padding: '3px 10px',
+              fontSize: 11, color: '#fbbf24', fontWeight: 600,
+            }}>
+              💎 ∞ / ∞
+            </div>
+          )}
+
           {onlineCount > 0 && <span className="badge badge-online" style={{ fontSize: 11 }}>{onlineCount} online</span>}
           {status === 'connected' && (
             <button className="btn btn-outline btn-sm" onClick={handleNextStranger}>⏭ Next</button>
