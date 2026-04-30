@@ -180,7 +180,10 @@ router.put('/profile', protect, async (req, res) => {
 router.get('/stats', async (req, res) => {
   try {
     const totalUsers = await User.countDocuments({ isGuest: false });
-    res.json({ totalUsers, onlineUsers: 0 });
+    const { io } = require('../server');
+    const sockets = await io.fetchSockets();
+    const onlineUsers = sockets.length;
+    res.json({ totalUsers, onlineUsers });
   } catch {
     res.json({ totalUsers: 0, onlineUsers: 0 });
   }
