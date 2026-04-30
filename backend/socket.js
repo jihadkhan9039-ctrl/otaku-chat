@@ -4,28 +4,60 @@
 const jwt = require('jsonwebtoken');
 const User = require('./models/User');
 
-// Profanity filter (simple word list - replace with 'bad-words' package in production)
-const Filter = require('bad-words');
-const filter = new Filter();
-
 // Waiting queue for matchmaking
 let waitingQueue = [];
-
-// Active chat pairs: { socketId: partnerSocketId }
 let chatPairs = {};
-
-// Socket to user mapping
 let socketUsers = {};
 
+// Word filter list (admin থেকে আসবে)
+let blockedWords = [];
+
+// Load blocked words from DB
+const loadBlockedWords = async () => {
+  try {
+    const Setting = require('./models/Setting');
+    const setting = await Setting.findOne({ key: 'blocked_words' });
+    if (setting) blockedWords = setting.value || [];
+  } catch {}
+};
+
+// Filter message text
+const filterText = (text) => {
+  if (!blockedWords.length) return text;
+  let filtered = text;
+  blockedWords.forEach(word => {
+    if (!word) return;
+    const regex = new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    filtered = filtered.replace(regex, '*'.repeat(word.length));
+  });
+  return filtered;
+};
+
 const setupSocket = (io) => {
-  // Auth middleware for sockets
+  // Load blocked words initially
+  loadBlockedWords();
+  // Reload every 5 minutes
+  setInterval(loadBlockedWords, 5 * 60 * 1000);
+
+  // Auth middleware
   io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth.token;
       if (token) {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         const user = await User.findById(decoded.id).select('-password').populate('equippedAvatar', 'imageUrl');
-        if (user && !user.isBanned) {
+        if (user) {
+          // Check temporary ban
+          if (user.isBanned) {
+            if (user.banExpiresAt && new Date() > user.banExpiresAt) {
+              // Ban expired, unban
+              user.isBanned = false;
+              user.banExpiresAt = null;
+              await user.save();
+            } else {
+              return next(new Error('You are banned'));
+            }
+          }
           socket.user = {
             id: user._id.toString(),
             name: user.name,
@@ -35,7 +67,6 @@ const setupSocket = (io) => {
           };
         }
       }
-      // Allow guest (no token)
       if (!socket.user) {
         socket.user = {
           id: 'guest_' + socket.id,
@@ -47,7 +78,6 @@ const setupSocket = (io) => {
       }
       next();
     } catch (err) {
-      // Allow connection even with bad token (as guest)
       socket.user = {
         id: 'guest_' + socket.id,
         name: 'Anonymous',
@@ -63,33 +93,27 @@ const setupSocket = (io) => {
     console.log(`[Socket] Connected: ${socket.id} (${socket.user.name})`);
     socketUsers[socket.id] = socket.user;
 
-    // Update user online status
     if (!socket.user.isGuest) {
       User.findByIdAndUpdate(socket.user.id, { isOnline: true }).exec();
     }
 
     // ─── Start Searching ──────────────────────────────────
     socket.on('start_search', () => {
-      // Remove from any existing state
       cleanupUser(socket.id);
 
-      // Check if someone is waiting
       if (waitingQueue.length > 0) {
         const partnerId = waitingQueue.shift();
         const partnerSocket = io.sockets.sockets.get(partnerId);
 
         if (!partnerSocket) {
-          // Partner disconnected, try again
           socket.emit('searching');
           waitingQueue.push(socket.id);
           return;
         }
 
-        // Match them!
         chatPairs[socket.id] = partnerId;
         chatPairs[partnerId] = socket.id;
 
-        // Notify both
         socket.emit('chat_connected', {
           partnerId,
           partnerInfo: socketUsers[partnerId] || { name: 'Anonymous' }
@@ -99,12 +123,10 @@ const setupSocket = (io) => {
           partnerInfo: socket.user
         });
 
-        // Update chat count for logged in users
         if (!socket.user.isGuest) {
           User.findByIdAndUpdate(socket.user.id, { $inc: { totalChats: 1 } }).exec();
         }
       } else {
-        // Add to waiting queue
         waitingQueue.push(socket.id);
         socket.emit('searching');
       }
@@ -113,37 +135,35 @@ const setupSocket = (io) => {
     // ─── Send Message ─────────────────────────────────────
     socket.on('send_message', ({ text }) => {
       const partnerId = chatPairs[socket.id];
-      if (!partnerId) {
-        return socket.emit('error_msg', 'Not in a chat session');
-      }
+      if (!partnerId) return socket.emit('error_msg', 'Not in a chat session');
 
-      // Filter profanity
-      let cleanText;
-      try {
-        cleanText = filter.clean(text?.trim() || '');
-      } catch {
-        cleanText = text?.trim() || '';
-      }
-
-      if (!cleanText || cleanText.length > 500) {
+      const trimmed = text?.trim() || '';
+      if (!trimmed || trimmed.length > 500) {
         return socket.emit('error_msg', 'Message invalid or too long (max 500 chars)');
       }
 
+      // Filter blocked words — partner এর কাছে filtered দেখাবে
+      const filteredText = filterText(trimmed);
+
+      const messageId = Date.now() + '_' + Math.random().toString(36).slice(2);
       const message = {
-        id: Date.now(),
-        text: cleanText,
+        id: messageId,
+        text: trimmed,          // sender নিজে original দেখবে
         senderId: socket.id,
         senderName: socket.user.name,
         timestamp: new Date().toISOString(),
       };
 
-      // Send to partner
+      const filteredMessage = {
+        ...message,
+        text: filteredText,     // partner filtered দেখবে
+      };
+
       const partnerSocket = io.sockets.sockets.get(partnerId);
       if (partnerSocket) {
-        partnerSocket.emit('receive_message', message);
+        partnerSocket.emit('receive_message', filteredMessage);
       }
 
-      // Confirm to sender
       socket.emit('message_sent', message);
     });
 
@@ -158,8 +178,6 @@ const setupSocket = (io) => {
         }
         delete chatPairs[socket.id];
       }
-
-      // Start searching again
       socket.emit('searching');
       waitingQueue.push(socket.id);
     });
@@ -170,14 +188,12 @@ const setupSocket = (io) => {
       socket.emit('chat_stopped');
     });
 
-    // ─── Typing indicator ─────────────────────────────────
+    // ─── Typing ───────────────────────────────────────────
     socket.on('typing', (isTyping) => {
       const partnerId = chatPairs[socket.id];
       if (partnerId) {
         const partnerSocket = io.sockets.sockets.get(partnerId);
-        if (partnerSocket) {
-          partnerSocket.emit('partner_typing', isTyping);
-        }
+        if (partnerSocket) partnerSocket.emit('partner_typing', isTyping);
       }
     });
 
@@ -186,18 +202,13 @@ const setupSocket = (io) => {
       console.log(`[Socket] Disconnected: ${socket.id}`);
       cleanupUser(socket.id);
       delete socketUsers[socket.id];
-
       if (!socket.user.isGuest) {
         User.findByIdAndUpdate(socket.user.id, { isOnline: false }).exec();
       }
     });
 
-    // ─── Helper: Clean up user from queues and pairs ──────
     function cleanupUser(socketId) {
-      // Remove from waiting queue
       waitingQueue = waitingQueue.filter(id => id !== socketId);
-
-      // Notify partner if in chat
       const partnerId = chatPairs[socketId];
       if (partnerId) {
         const partnerSocket = io.sockets.sockets.get(partnerId);
@@ -210,7 +221,6 @@ const setupSocket = (io) => {
     }
   });
 
-  // Emit online count every 10 seconds
   setInterval(() => {
     const onlineCount = io.sockets.sockets.size;
     io.emit('online_count', onlineCount);
