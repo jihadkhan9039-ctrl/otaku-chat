@@ -45,12 +45,14 @@ const setupSocket = (io) => {
       const token = socket.handshake.auth.token;
       if (token) {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.id).select('-password').populate('equippedAvatar', 'imageUrl');
+        const user = await User.findById(decoded.id)
+          .select('-password')
+          .populate('equippedAvatar', 'imageUrl');
+
         if (user) {
           // Check temporary ban
           if (user.isBanned) {
             if (user.banExpiresAt && new Date() > user.banExpiresAt) {
-              // Ban expired, unban
               user.isBanned = false;
               user.banExpiresAt = null;
               await user.save();
@@ -64,6 +66,8 @@ const setupSocket = (io) => {
             isPremium: user.isPremium,
             avatarUrl: user.customAvatarUrl || (user.equippedAvatar?.imageUrl) || null,
             isGuest: user.isGuest,
+            chatWordLimit: user.chatWordLimit || 2500,
+            chatWordsUsed: user.chatWordsUsed || 0,
           };
         }
       }
@@ -74,6 +78,8 @@ const setupSocket = (io) => {
           isPremium: false,
           avatarUrl: null,
           isGuest: true,
+          chatWordLimit: 2500,
+          chatWordsUsed: 0,
         };
       }
       next();
@@ -84,6 +90,8 @@ const setupSocket = (io) => {
         isPremium: false,
         avatarUrl: null,
         isGuest: true,
+        chatWordLimit: 2500,
+        chatWordsUsed: 0,
       };
       next();
     }
@@ -98,8 +106,35 @@ const setupSocket = (io) => {
     }
 
     // ─── Start Searching ──────────────────────────────────
-    socket.on('start_search', () => {
+    socket.on('start_search', async () => {
       cleanupUser(socket.id);
+
+      // ── Reset word count for new session ──
+      if (!socket.user.isGuest) {
+        try {
+          const dbUser = await User.findById(socket.user.id);
+          if (dbUser) {
+            dbUser.chatWordsUsed = 0;
+            // Reset limit to default 2500 if it was boosted (optional: keep boosts)
+            // Remove next line if you want boosts to carry across sessions
+            dbUser.chatWordLimit = dbUser.isPremium ? dbUser.chatWordLimit : 2500;
+            await dbUser.save();
+
+            socket.user.chatWordsUsed = 0;
+            socket.user.chatWordLimit = dbUser.chatWordLimit;
+
+            // Send fresh limit info to client
+            socket.emit('word_limit_update', {
+              used: 0,
+              limit: dbUser.isPremium ? null : dbUser.chatWordLimit,
+              remaining: dbUser.isPremium ? null : dbUser.chatWordLimit,
+              isPremium: dbUser.isPremium,
+            });
+          }
+        } catch (err) {
+          console.error('Reset word count failed:', err);
+        }
+      }
 
       if (waitingQueue.length > 0) {
         const partnerId = waitingQueue.shift();
@@ -133,7 +168,7 @@ const setupSocket = (io) => {
     });
 
     // ─── Send Message ─────────────────────────────────────
-    socket.on('send_message', ({ text }) => {
+    socket.on('send_message', async ({ text }) => {
       const partnerId = chatPairs[socket.id];
       if (!partnerId) return socket.emit('error_msg', 'Not in a chat session');
 
@@ -142,13 +177,53 @@ const setupSocket = (io) => {
         return socket.emit('error_msg', 'Message invalid or too long (max 500 chars)');
       }
 
-      // Filter blocked words — partner এর কাছে filtered দেখাবে
+      // ── Word Limit Check (non-guest, non-premium only) ──
+      if (!socket.user.isGuest && !socket.user.isPremium) {
+        try {
+          const dbUser = await User.findById(socket.user.id);
+          if (dbUser) {
+            const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
+            const currentUsed = dbUser.chatWordsUsed || 0;
+            const limit = dbUser.chatWordLimit || 2500;
+            const newTotal = currentUsed + wordCount;
+
+            if (newTotal > limit) {
+              const remaining = Math.max(0, limit - currentUsed);
+              return socket.emit('word_limit_reached', {
+                used: currentUsed,
+                limit,
+                remaining,
+                message: remaining > 0
+                  ? `শুধু ${remaining} টা word বাকি আছে! Premium নাও unlimited এর জন্য অথবা 2 🪨 stone দিয়ে +150 words নাও।`
+                  : `Word limit শেষ! Premium নাও unlimited এর জন্য অথবা 2 🪨 stone দিয়ে +150 words নাও।`,
+              });
+            }
+
+            // Update DB and local socket state
+            await User.findByIdAndUpdate(socket.user.id, { chatWordsUsed: newTotal });
+            socket.user.chatWordsUsed = newTotal;
+
+            // Send updated stats to client
+            socket.emit('word_limit_update', {
+              used: newTotal,
+              limit,
+              remaining: limit - newTotal,
+              isPremium: false,
+            });
+          }
+        } catch (err) {
+          console.error('Word limit check failed:', err);
+          // Don't block the message if DB check fails
+        }
+      }
+
+      // Filter blocked words
       const filteredText = filterText(trimmed);
 
       const messageId = Date.now() + '_' + Math.random().toString(36).slice(2);
       const message = {
         id: messageId,
-        text: trimmed,          // sender নিজে original দেখবে
+        text: trimmed,           // sender নিজে original দেখবে
         senderId: socket.id,
         senderName: socket.user.name,
         timestamp: new Date().toISOString(),
@@ -156,7 +231,7 @@ const setupSocket = (io) => {
 
       const filteredMessage = {
         ...message,
-        text: filteredText,     // partner filtered দেখবে
+        text: filteredText,      // partner filtered দেখবে
       };
 
       const partnerSocket = io.sockets.sockets.get(partnerId);
