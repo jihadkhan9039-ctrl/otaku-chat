@@ -11,7 +11,7 @@ const { protect } = require('../middleware/auth');
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-// ✅ FIX 1: 90 দিনের token (আগে 30d ছিল)
+// ✅ 90 দিনের token
 const generateToken = (userId) => {
   return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '90d' });
 };
@@ -33,11 +33,10 @@ router.post('/google', async (req, res) => {
         email,
         googleId,
         customAvatarUrl: picture || '',
-        magicalStones: 10, // Welcome bonus
+        magicalStones: 10,
       });
     } else {
       if (!user.googleId) user.googleId = googleId;
-      // Google picture শুধু তখনই set করবে যখন কোনো avatar নেই
       if (!user.customAvatarUrl && picture) user.customAvatarUrl = picture;
       await user.save();
     }
@@ -45,6 +44,10 @@ router.post('/google', async (req, res) => {
     if (user.isBanned) {
       return res.status(403).json({ message: 'Account banned: ' + user.banReason });
     }
+
+    // ✅ FIX: Login এর সময়ও populate করো
+    await user.populate('equippedAvatar');
+    await user.populate('purchasedItems', 'imageUrl name category');
 
     const token = generateToken(user._id);
 
@@ -58,8 +61,9 @@ router.post('/google', async (req, res) => {
         isPremium: user.isPremium,
         premiumExpiresAt: user.premiumExpiresAt,
         bio: user.bio,
-        equippedAvatar: user.equippedAvatar,
+        equippedAvatar: user.equippedAvatar, // ✅ পুরো object
         customAvatarUrl: user.customAvatarUrl,
+        purchasedItems: user.purchasedItems,
         role: user.role,
       }
     });
@@ -98,11 +102,10 @@ router.post('/guest', async (req, res) => {
 });
 
 // ─── Get Current User ─────────────────────────────────────
-// ✅ FIX 2: equippedAvatar পুরো object populate হবে (শুধু imageUrl/name না)
 router.get('/me', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id)
-      .populate('equippedAvatar') // পুরো object আসবে — imageUrl সহ
+      .populate('equippedAvatar')
       .populate('purchasedItems', 'imageUrl name category');
 
     if (!user) {
@@ -117,7 +120,7 @@ router.get('/me', protect, async (req, res) => {
       magicalStones: user.magicalStones,
       isPremium: user.isPremium,
       premiumExpiresAt: user.premiumExpiresAt,
-      equippedAvatar: user.equippedAvatar, // ✅ পুরো object
+      equippedAvatar: user.equippedAvatar,
       customAvatarUrl: user.customAvatarUrl,
       purchasedItems: user.purchasedItems,
       isGuest: user.isGuest,
@@ -187,7 +190,7 @@ router.put('/profile', protect, async (req, res) => {
   }
 });
 
-// ─── Stats (Online users etc.) ────────────────────────────
+// ─── Stats ────────────────────────────────────────────────
 router.get('/stats', async (req, res) => {
   try {
     const totalUsers = await User.countDocuments({ isGuest: false });
