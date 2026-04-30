@@ -1,17 +1,19 @@
 // ================================
-// AUTH ROUTES
+// AUTH ROUTES - FIXED VERSION
 // ================================
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
+const Transaction = require('../models/Transaction');
 const { protect } = require('../middleware/auth');
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
+// ✅ FIX 1: 90 দিনের token (আগে 30d ছিল)
 const generateToken = (userId) => {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '30d' });
+  return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '90d' });
 };
 
 // ─── Google OAuth Login ───────────────────────────────────
@@ -31,10 +33,11 @@ router.post('/google', async (req, res) => {
         email,
         googleId,
         customAvatarUrl: picture || '',
-        magicalStones: 10,
+        magicalStones: 10, // Welcome bonus
       });
     } else {
       if (!user.googleId) user.googleId = googleId;
+      // Google picture শুধু তখনই set করবে যখন কোনো avatar নেই
       if (!user.customAvatarUrl && picture) user.customAvatarUrl = picture;
       await user.save();
     }
@@ -95,28 +98,37 @@ router.post('/guest', async (req, res) => {
 });
 
 // ─── Get Current User ─────────────────────────────────────
+// ✅ FIX 2: equippedAvatar পুরো object populate হবে (শুধু imageUrl/name না)
 router.get('/me', protect, async (req, res) => {
-  const user = await User.findById(req.user._id)
-    .populate('equippedAvatar', 'imageUrl name')
-    .populate('purchasedItems', 'imageUrl name category');
+  try {
+    const user = await User.findById(req.user._id)
+      .populate('equippedAvatar') // পুরো object আসবে — imageUrl সহ
+      .populate('purchasedItems', 'imageUrl name category');
 
-  res.json({
-    id: user._id,
-    name: user.name,
-    email: user.email,
-    bio: user.bio,
-    magicalStones: user.magicalStones,
-    isPremium: user.isPremium,
-    premiumExpiresAt: user.premiumExpiresAt,
-    equippedAvatar: user.equippedAvatar,
-    customAvatarUrl: user.customAvatarUrl,
-    purchasedItems: user.purchasedItems,
-    isGuest: user.isGuest,
-    role: user.role,
-    totalChats: user.totalChats,
-    lastDailyReward: user.lastDailyReward,
-    createdAt: user.createdAt,
-  });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.json({
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      bio: user.bio,
+      magicalStones: user.magicalStones,
+      isPremium: user.isPremium,
+      premiumExpiresAt: user.premiumExpiresAt,
+      equippedAvatar: user.equippedAvatar, // ✅ পুরো object
+      customAvatarUrl: user.customAvatarUrl,
+      purchasedItems: user.purchasedItems,
+      isGuest: user.isGuest,
+      role: user.role,
+      totalChats: user.totalChats,
+      lastDailyReward: user.lastDailyReward,
+      createdAt: user.createdAt,
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to load user' });
+  }
 });
 
 // ─── Daily Reward ─────────────────────────────────────────
@@ -142,7 +154,6 @@ router.post('/daily-reward', protect, async (req, res) => {
     user.lastDailyReward = now;
     await user.save();
 
-    const Transaction = require('../models/Transaction');
     await Transaction.create({
       user: user._id,
       type: 'daily_reward',
@@ -176,7 +187,7 @@ router.put('/profile', protect, async (req, res) => {
   }
 });
 
-// ─── Stats ───────────────────────────────────────────────
+// ─── Stats (Online users etc.) ────────────────────────────
 router.get('/stats', async (req, res) => {
   try {
     const totalUsers = await User.countDocuments({ isGuest: false });
