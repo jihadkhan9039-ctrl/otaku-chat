@@ -14,6 +14,9 @@ const path = require('path');
 const app = express();
 const server = http.createServer(app);
 
+// ✅ FIX: Render এর জন্য trust proxy
+app.set('trust proxy', 1);
+
 // ─── Socket.IO Setup ──────────────────────────────────────
 const io = new Server(server, {
   cors: {
@@ -87,8 +90,8 @@ const seedDefaultData = async () => {
   const count = await PremiumPlan.countDocuments();
   if (count === 0) {
     await PremiumPlan.insertMany([
-      { name: '7 Days Premium', days: 7, priceTaka: 15, priceStones: 0, description: 'Perfect for trying premium!' },
-      { name: '30 Days Premium', days: 30, priceTaka: 50, priceStones: 250, description: 'Best value!' },
+      { name: '3 Days Premium', days: 3, priceTaka: 20, priceStones: 0, description: 'Perfect for trying premium!' },
+      { name: '30 Days Premium', days: 30, priceTaka: 200, priceStones: 250, description: 'Best value!' },
     ]);
     console.log('✅ Default premium plans created');
   }
