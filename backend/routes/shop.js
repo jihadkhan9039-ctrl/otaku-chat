@@ -15,7 +15,7 @@ router.get('/', async (req, res) => {
     const { category } = req.query;
     const query = { isActive: true };
     if (category && category !== 'all') query.category = category;
-    
+
     const items = await ShopItem.find(query).sort({ createdAt: -1 });
     res.json(items);
   } catch (err) {
@@ -46,8 +46,8 @@ router.post('/buy/:itemId', protect, async (req, res) => {
 
     // Check balance
     if (user.magicalStones < item.price) {
-      return res.status(400).json({ 
-        message: `Not enough Magical Stones! Need ${item.price}, you have ${user.magicalStones}` 
+      return res.status(400).json({
+        message: `Not enough Magical Stones! Need ${item.price}, you have ${user.magicalStones}`
       });
     }
 
@@ -69,7 +69,7 @@ router.post('/buy/:itemId', protect, async (req, res) => {
       relatedItem: item._id
     });
 
-    res.json({ 
+    res.json({
       message: `Successfully purchased "${item.name}"!`,
       stones: user.magicalStones,
       item
@@ -123,8 +123,8 @@ router.post('/buy-premium-stones', protect, async (req, res) => {
     const DAYS = 30;
 
     if (user.magicalStones < STONE_COST) {
-      return res.status(400).json({ 
-        message: `Need ${STONE_COST} Magical Stones for 30 days premium` 
+      return res.status(400).json({
+        message: `Need ${STONE_COST} Magical Stones for 30 days premium`
       });
     }
 
@@ -145,13 +145,59 @@ router.post('/buy-premium-stones', protect, async (req, res) => {
       description: `Purchased 30-day Premium with ${STONE_COST} Magical Stones`
     });
 
-    res.json({ 
+    res.json({
       message: '30-day Premium activated!',
       stones: user.magicalStones,
       premiumExpiresAt: user.premiumExpiresAt
     });
   } catch (err) {
     res.status(500).json({ message: 'Failed to purchase premium' });
+  }
+});
+
+// ─── Boost word limit with stones ─────────────────────────
+// POST /api/shop/boost-word-limit
+// Cost: 2 Magical Stones → +150 words added to current session limit
+router.post('/boost-word-limit', protect, async (req, res) => {
+  try {
+    const user = req.user;
+    const STONE_COST = 2;
+    const WORD_BOOST = 150;
+
+    // Premium users don't need boost
+    if (user.isPremium) {
+      return res.status(400).json({ message: 'Premium users already have unlimited words!' });
+    }
+
+    // Check stone balance
+    if (user.magicalStones < STONE_COST) {
+      return res.status(400).json({
+        message: `Need ${STONE_COST} 🪨 Magical Stones to get +${WORD_BOOST} words. You have ${user.magicalStones} stones.`
+      });
+    }
+
+    // Deduct stones and increase word limit
+    user.magicalStones -= STONE_COST;
+    user.chatWordLimit = (user.chatWordLimit || 2500) + WORD_BOOST;
+    await user.save();
+
+    // Log transaction
+    await Transaction.create({
+      user: user._id,
+      type: 'word_boost',
+      amount: -STONE_COST,
+      description: `+${WORD_BOOST} word limit boost (2 stones)`
+    });
+
+    res.json({
+      message: `+${WORD_BOOST} words added! 🎉`,
+      stones: user.magicalStones,
+      newLimit: user.chatWordLimit,
+      wordsUsed: user.chatWordsUsed || 0,
+      remaining: user.chatWordLimit - (user.chatWordsUsed || 0),
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to boost word limit' });
   }
 });
 
