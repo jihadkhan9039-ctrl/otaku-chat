@@ -1,6 +1,5 @@
-
 // ================================
-// CHAT PAGE - JinnChat Style
+// CHAT PAGE - JinnChat Style (Fullscreen)
 // ================================
 import React, { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
@@ -34,6 +33,12 @@ export default function ChatPage() {
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const inputRef = useRef(null);
+
+  // Fullscreen — body padding remove
+  useEffect(() => {
+    document.body.style.paddingBottom = '0';
+    return () => { document.body.style.paddingBottom = '90px'; };
+  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -95,6 +100,7 @@ export default function ChatPage() {
   }, [token]);
 
   const handleStartSearch = () => { if (socket) socket.emit('start_search'); };
+
   const handleNextStranger = () => {
     if (!socket) return;
     socket.emit('next_stranger');
@@ -102,12 +108,18 @@ export default function ChatPage() {
     setMessages([]);
     setPartnerInfo(null);
   };
+
   const handleStopChat = () => {
     if (!socket) return;
     socket.emit('stop_chat');
     setStatus('idle');
     setMessages([]);
     setPartnerInfo(null);
+  };
+
+  const handleBack = () => {
+    handleStopChat();
+    navigate('/');
   };
 
   const handleSendMessage = (e) => {
@@ -143,80 +155,28 @@ export default function ChatPage() {
     }
   };
 
-  // ── Searching state ──
-  if (status === 'searching') {
-    return (
-      <div style={{
-        height: '100vh', // ✅ Fixed
-        display: 'flex', flexDirection: 'column',
-        background: 'var(--black)',
-      }}>
-        {/* Top bar */}
-        <div style={{
-          padding: '14px 16px',
-          background: 'var(--dark2)',
-          borderBottom: '1px solid var(--border)',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{
-              width: 40, height: 40, borderRadius: '50%',
-              background: 'rgba(124,58,237,0.15)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 20,
-            }}>🔍</div>
-            <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, color: 'var(--purple-glow)' }}>
-                💬 Random Chat
-              </div>
-              <div style={{ fontSize: 12, color: '#fbbf24' }}>🔍 Searching...</div>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            {onlineCount > 0 && (
-              <span className="badge badge-online">{onlineCount} online</span>
-            )}
-            <button className="btn btn-outline btn-sm" onClick={handleStopChat}
-              style={{ color: 'var(--red)', borderColor: 'rgba(239,68,68,0.4)' }}>
-              ✕ Cancel
-            </button>
-          </div>
-        </div>
-
-        {/* Center spinner */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-          <div className="spinner" style={{ width: 52, height: 52, borderWidth: 4 }} />
-          <p style={{ color: 'var(--text-dim)', fontSize: 15 }}>Finding a stranger for you...</p>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-            {onlineCount > 1 ? `${onlineCount} people online` : 'Waiting for someone to join...'}
-          </p>
-        </div>
-
-        {/* Dummy input */}
-        <div style={{
-          padding: '12px 16px',
-          background: 'var(--dark2)',
-          borderTop: '1px solid var(--border)',
-          display: 'flex', gap: 10,
-        }}>
-          <input disabled placeholder="Connect to a stranger to chat"
-            style={{ flex: 1, opacity: 0.4 }} />
-          <button className="btn btn-primary" disabled style={{ opacity: 0.4 }}>Send ➤</button>
-        </div>
-      </div>
-    );
-  }
-
   // ── Idle state ──
   if (status === 'idle') {
     return (
-      <div style={{
-        height: '100vh', // ✅ Fixed
-        display: 'flex', flexDirection: 'column',
-        background: 'var(--black)',
-      }}>
+      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--black)' }}>
+        {/* Top bar */}
+        <div style={{
+          padding: '12px 16px',
+          background: 'var(--dark2)',
+          borderBottom: '1px solid var(--border)',
+          display: 'flex', alignItems: 'center', gap: 12,
+        }}>
+          <button onClick={handleBack} style={{
+            background: 'none', border: 'none', color: 'var(--purple-light)',
+            fontSize: 22, cursor: 'pointer', padding: '0 4px',
+          }}>←</button>
+          <span style={{ fontFamily: 'var(--font-display)', fontSize: 14, color: 'var(--purple-glow)' }}>
+            💬 Random Chat
+          </span>
+        </div>
+
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}>
-          <div style={{ fontSize: 64 }}>💬</div>
+          <div style={{ fontSize: 60 }}>💬</div>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: 'var(--purple-glow)', textAlign: 'center' }}>
             Random Chat
           </h2>
@@ -239,16 +199,56 @@ export default function ChatPage() {
     );
   }
 
+  // ── Searching state ──
+  if (status === 'searching') {
+    return (
+      <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--black)' }}>
+        <div style={{
+          padding: '12px 16px',
+          background: 'var(--dark2)',
+          borderBottom: '1px solid var(--border)',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button onClick={handleBack} style={{
+              background: 'none', border: 'none', color: 'var(--purple-light)',
+              fontSize: 22, cursor: 'pointer', padding: '0 4px',
+            }}>←</button>
+            <div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, color: 'var(--purple-glow)' }}>💬 Random Chat</div>
+              <div style={{ fontSize: 11, color: '#fbbf24' }}>🔍 Searching...</div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {onlineCount > 0 && <span className="badge badge-online">{onlineCount} online</span>}
+            <button className="btn btn-outline btn-sm" onClick={handleStopChat}
+              style={{ color: 'var(--red)', borderColor: 'rgba(239,68,68,0.4)' }}>
+              ✕ Cancel
+            </button>
+          </div>
+        </div>
+
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+          <div className="spinner" style={{ width: 52, height: 52, borderWidth: 4 }} />
+          <p style={{ color: 'var(--text-dim)', fontSize: 15 }}>Finding a stranger for you...</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            {onlineCount > 1 ? `${onlineCount} people online` : 'Waiting for someone to join...'}
+          </p>
+        </div>
+
+        <div style={{ padding: '10px 12px', background: 'var(--dark2)', borderTop: '1px solid var(--border)', display: 'flex', gap: 10 }}>
+          <input disabled placeholder="Connect to a stranger to chat" style={{ flex: 1, opacity: 0.4, borderRadius: 12 }} />
+          <button className="btn btn-primary" disabled style={{ opacity: 0.4, borderRadius: 12, padding: '10px 18px' }}>Send ➤</button>
+        </div>
+      </div>
+    );
+  }
+
   // ── Connected / Disconnected state ──
   return (
-    <div style={{
-      height: '100vh', // ✅ Fixed
-      display: 'flex', flexDirection: 'column',
-      background: 'var(--black)',
-      position: 'relative',
-    }}>
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--black)', position: 'relative' }}>
 
-      {/* ── JinnChat Style Header ── */}
+      {/* Header */}
       <div style={{
         padding: '12px 16px',
         background: 'var(--dark2)',
@@ -257,13 +257,11 @@ export default function ChatPage() {
         flexShrink: 0,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {/* Back button */}
-          <button onClick={handleStopChat} style={{
+          <button onClick={handleBack} style={{
             background: 'none', border: 'none', color: 'var(--purple-light)',
-            fontSize: 20, cursor: 'pointer', padding: '0 4px',
+            fontSize: 22, cursor: 'pointer', padding: '0 4px',
           }}>←</button>
 
-          {/* Avatar */}
           {partnerInfo?.avatarUrl ? (
             <img src={partnerInfo.avatarUrl} alt={partnerInfo.name}
               style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--border-glow)' }}
@@ -272,13 +270,10 @@ export default function ChatPage() {
             <DefaultAvatar name={partnerInfo?.name || '?'} size={40} />
           )}
 
-          {/* Name + status */}
           <div>
             <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
               {partnerInfo?.name || 'MYSTERIOUS'}
-              {partnerInfo?.isPremium && (
-                <span className="badge badge-premium" style={{ fontSize: 9 }}>★</span>
-              )}
+              {partnerInfo?.isPremium && <span className="badge badge-premium" style={{ fontSize: 9 }}>★</span>}
             </div>
             <div style={{ fontSize: 11, color: status === 'connected' ? 'var(--green)' : 'var(--text-muted)' }}>
               {status === 'connected' ? '● Online' : '○ Disconnected'}
@@ -286,55 +281,41 @@ export default function ChatPage() {
           </div>
         </div>
 
-        {/* Right actions */}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {onlineCount > 0 && (
-            <span className="badge badge-online" style={{ fontSize: 11 }}>{onlineCount} online</span>
-          )}
+          {onlineCount > 0 && <span className="badge badge-online" style={{ fontSize: 11 }}>{onlineCount} online</span>}
           {status === 'connected' && (
-            <button className="btn btn-outline btn-sm" onClick={handleNextStranger}>
-              ⏭ Next
-            </button>
+            <button className="btn btn-outline btn-sm" onClick={handleNextStranger}>⏭ Next</button>
           )}
           {status === 'disconnected' && (
-            <button className="btn btn-primary btn-sm" onClick={handleStartSearch}>
-              🔍 New Chat
-            </button>
+            <button className="btn btn-primary btn-sm" onClick={handleStartSearch}>🔍 New Chat</button>
           )}
-          {/* Menu */}
           <div style={{ position: 'relative' }}>
             <button onClick={() => setMenuOpen(!menuOpen)} style={{
               width: 34, height: 34, borderRadius: 10,
-              background: 'rgba(124,58,237,0.15)',
-              border: '1px solid var(--border)',
+              background: 'rgba(124,58,237,0.15)', border: '1px solid var(--border)',
               color: 'var(--text)', cursor: 'pointer',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              fontSize: 18,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
             }}>⋮</button>
             {menuOpen && (
               <div style={{
                 position: 'absolute', right: 0, top: '110%',
-                background: 'rgba(13,13,24,0.98)',
-                border: '1px solid var(--border-glow)',
+                background: 'rgba(13,13,24,0.98)', border: '1px solid var(--border-glow)',
                 borderRadius: 12, minWidth: 160, padding: 6,
-                boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-                zIndex: 200, backdropFilter: 'blur(20px)',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.5)', zIndex: 200, backdropFilter: 'blur(20px)',
               }}>
                 {partnerInfo?.id && !partnerInfo.isGuest && (
                   <button onClick={() => { setReportOpen(true); setMenuOpen(false); }} style={{
                     display: 'flex', alignItems: 'center', gap: 8,
                     width: '100%', padding: '9px 12px', borderRadius: 8,
-                    background: 'none', border: 'none',
-                    color: 'var(--red)', fontSize: 13, fontWeight: 600,
-                    cursor: 'pointer', textAlign: 'left',
+                    background: 'none', border: 'none', color: 'var(--red)',
+                    fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'left',
                   }}>🚩 Report</button>
                 )}
                 <button onClick={() => { handleStopChat(); setMenuOpen(false); }} style={{
                   display: 'flex', alignItems: 'center', gap: 8,
                   width: '100%', padding: '9px 12px', borderRadius: 8,
-                  background: 'none', border: 'none',
-                  color: 'var(--text-dim)', fontSize: 13, fontWeight: 600,
-                  cursor: 'pointer', textAlign: 'left',
+                  background: 'none', border: 'none', color: 'var(--text-dim)',
+                  fontSize: 13, fontWeight: 600, cursor: 'pointer', textAlign: 'left',
                 }}>■ Stop Chat</button>
               </div>
             )}
@@ -343,45 +324,32 @@ export default function ChatPage() {
         {menuOpen && <div style={{ position: 'fixed', inset: 0, zIndex: 150 }} onClick={() => setMenuOpen(false)} />}
       </div>
 
-      {/* ── Messages ── */}
+      {/* Messages */}
       <div style={{
-        flex: 1, overflowY: 'auto',
-        padding: '16px',
-        display: 'flex', flexDirection: 'column', gap: 8,
-        minHeight: 0,
+        flex: 1, overflowY: 'auto', padding: '16px',
+        display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0,
       }}>
         {messages.map((msg, i) => {
           if (msg.type === 'system') {
             return (
               <div key={msg.id || i} style={{ textAlign: 'center', padding: '8px 0' }}>
                 <span style={{
-                  background: 'rgba(124,58,237,0.08)',
-                  color: 'var(--text-muted)', fontSize: 12,
-                  padding: '5px 14px', borderRadius: 100,
-                  border: '1px solid var(--border)',
-                }}>
-                  {msg.text}
-                </span>
+                  background: 'rgba(124,58,237,0.08)', color: 'var(--text-muted)',
+                  fontSize: 12, padding: '5px 14px', borderRadius: 100, border: '1px solid var(--border)',
+                }}>{msg.text}</span>
               </div>
             );
           }
           return (
             <div key={msg.id || i} style={{
-              display: 'flex',
-              justifyContent: msg.isOwn ? 'flex-end' : 'flex-start',
+              display: 'flex', justifyContent: msg.isOwn ? 'flex-end' : 'flex-start',
               animation: 'fadeIn 0.2s ease',
             }}>
               <div style={{
-                maxWidth: '72%',
-                padding: '10px 14px',
+                maxWidth: '72%', padding: '10px 14px',
                 borderRadius: msg.isOwn ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                background: msg.isOwn
-                  ? 'linear-gradient(135deg, var(--purple), var(--purple-light))'
-                  : 'rgba(255,255,255,0.06)',
-                color: 'var(--text)',
-                fontSize: 14,
-                lineHeight: 1.5,
-                wordBreak: 'break-word',
+                background: msg.isOwn ? 'linear-gradient(135deg, var(--purple), var(--purple-light))' : 'rgba(255,255,255,0.06)',
+                color: 'var(--text)', fontSize: 14, lineHeight: 1.5, wordBreak: 'break-word',
                 border: msg.isOwn ? 'none' : '1px solid var(--border)',
               }}>
                 {msg.text}
@@ -395,17 +363,10 @@ export default function ChatPage() {
 
         {isTyping && status === 'connected' && (
           <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-            <div style={{
-              padding: '10px 16px', borderRadius: '18px 18px 18px 4px',
-              background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border)',
-            }}>
+            <div style={{ padding: '10px 16px', borderRadius: '18px 18px 18px 4px', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border)' }}>
               <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                 {[0, 0.2, 0.4].map((delay, i) => (
-                  <div key={i} style={{
-                    width: 6, height: 6, borderRadius: '50%',
-                    background: 'var(--text-muted)',
-                    animation: `bounce 1s ease-in-out ${delay}s infinite`,
-                  }} />
+                  <div key={i} style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-muted)', animation: `bounce 1s ease-in-out ${delay}s infinite` }} />
                 ))}
               </div>
             </div>
@@ -414,13 +375,11 @@ export default function ChatPage() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* ── Input Bar ── */}
+      {/* Input Bar */}
       <div style={{
-        padding: '10px 12px',
-        background: 'var(--dark2)',
+        padding: '10px 12px', background: 'var(--dark2)',
         borderTop: '1px solid var(--border)',
-        display: 'flex', gap: 10, alignItems: 'center',
-        flexShrink: 0,
+        display: 'flex', gap: 10, alignItems: 'center', flexShrink: 0,
       }}>
         <input
           ref={inputRef}
@@ -437,23 +396,15 @@ export default function ChatPage() {
           className="btn btn-primary"
           disabled={status !== 'connected' || !inputText.trim()}
           style={{ flexShrink: 0, borderRadius: 12, padding: '10px 18px' }}
-        >
-          Send ➤
-        </button>
+        >Send ➤</button>
       </div>
 
       {/* Report Modal */}
       {reportOpen && (
-        <div style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          zIndex: 1000, padding: 20,
-        }} onClick={() => setReportOpen(false)}>
-          <div className="card card-glow" style={{ maxWidth: 380, width: '100%', padding: 28 }}
-            onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontFamily: 'var(--font-display)', marginBottom: 16, color: 'var(--red)', fontSize: 16 }}>
-              🚩 Report Stranger
-            </h3>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20 }}
+          onClick={() => setReportOpen(false)}>
+          <div className="card card-glow" style={{ maxWidth: 380, width: '100%', padding: 28 }} onClick={e => e.stopPropagation()}>
+            <h3 style={{ fontFamily: 'var(--font-display)', marginBottom: 16, color: 'var(--red)', fontSize: 16 }}>🚩 Report Stranger</h3>
             <label>Reason</label>
             <select value={reportReason} onChange={e => setReportReason(e.target.value)} style={{ marginBottom: 20 }}>
               <option value="spam">Spam</option>
@@ -463,9 +414,7 @@ export default function ChatPage() {
               <option value="other">Other</option>
             </select>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button className="btn btn-primary" style={{ flex: 1, background: 'var(--red)', boxShadow: 'none' }} onClick={handleReport}>
-                Submit
-              </button>
+              <button className="btn btn-primary" style={{ flex: 1, background: 'var(--red)', boxShadow: 'none' }} onClick={handleReport}>Submit</button>
               <button className="btn btn-outline" onClick={() => setReportOpen(false)}>Cancel</button>
             </div>
           </div>
