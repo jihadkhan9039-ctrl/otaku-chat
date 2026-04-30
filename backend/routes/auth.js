@@ -15,19 +15,15 @@ const generateToken = (userId) => {
 };
 
 // ─── Google OAuth Login ───────────────────────────────────
-// POST /api/auth/google
 router.post('/google', async (req, res) => {
   try {
     const { credential, userInfo } = req.body;
-
-    // Frontend থেকে access_token আসে, তাই userInfo directly নিচ্ছি
     const { sub: googleId, email, name, picture } = userInfo;
 
     if (!email) {
       return res.status(400).json({ message: 'Google authentication failed' });
     }
 
-    // Find or create user
     let user = await User.findOne({ email });
     if (!user) {
       user = await User.create({
@@ -35,7 +31,7 @@ router.post('/google', async (req, res) => {
         email,
         googleId,
         customAvatarUrl: picture || '',
-        magicalStones: 10, // Welcome bonus
+        magicalStones: 10,
       });
     } else {
       if (!user.googleId) user.googleId = googleId;
@@ -71,7 +67,6 @@ router.post('/google', async (req, res) => {
 });
 
 // ─── Guest Login ──────────────────────────────────────────
-// POST /api/auth/guest
 router.post('/guest', async (req, res) => {
   try {
     const guestName = `Guest_${Math.floor(Math.random() * 99999)}`;
@@ -100,7 +95,6 @@ router.post('/guest', async (req, res) => {
 });
 
 // ─── Get Current User ─────────────────────────────────────
-// GET /api/auth/me
 router.get('/me', protect, async (req, res) => {
   const user = await User.findById(req.user._id)
     .populate('equippedAvatar', 'imageUrl name')
@@ -126,7 +120,6 @@ router.get('/me', protect, async (req, res) => {
 });
 
 // ─── Daily Reward ─────────────────────────────────────────
-// POST /api/auth/daily-reward
 router.post('/daily-reward', protect, async (req, res) => {
   try {
     const user = req.user;
@@ -168,7 +161,6 @@ router.post('/daily-reward', protect, async (req, res) => {
 });
 
 // ─── Update Profile ───────────────────────────────────────
-// PUT /api/auth/profile
 router.put('/profile', protect, async (req, res) => {
   try {
     const { name, bio } = req.body;
@@ -181,6 +173,16 @@ router.put('/profile', protect, async (req, res) => {
     res.json({ message: 'Profile updated', name: user.name, bio: user.bio });
   } catch (err) {
     res.status(500).json({ message: 'Failed to update profile' });
+  }
+});
+
+// ─── Stats ───────────────────────────────────────────────
+router.get('/stats', async (req, res) => {
+  try {
+    const totalUsers = await User.countDocuments({ isGuest: false });
+    res.json({ totalUsers, onlineUsers: 0 });
+  } catch {
+    res.json({ totalUsers: 0, onlineUsers: 0 });
   }
 });
 
