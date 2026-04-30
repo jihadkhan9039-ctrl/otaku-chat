@@ -28,10 +28,13 @@ export const AuthProvider = ({ children }) => {
       try {
         const res = await axios.get(`${API}/auth/me`);
         setUser(res.data);
-      } catch {
-        localStorage.removeItem('otaku_token');
-        setToken(null);
-        setUser(null);
+      } catch (err) {
+        // ✅ FIX: শুধু 401 এ logout, network error এ না
+        if (err.response?.status === 401) {
+          localStorage.removeItem('otaku_token');
+          setToken(null);
+          setUser(null);
+        }
       } finally {
         setLoading(false);
       }
