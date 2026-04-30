@@ -46,7 +46,7 @@ app.use('/api/', limiter);
 // Stricter limit for auth routes
 const authLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
-  max: 20,
+  max: 200,
 });
 app.use('/api/auth/', authLimiter);
 
