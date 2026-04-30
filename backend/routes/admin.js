@@ -432,5 +432,47 @@ router.get('/transactions', adminProtect, async (req, res) => {
     res.status(500).json({ message: 'Failed to load transactions' });
   }
 });
+// ─── Blocked Words ────────────────────────────────────────
+router.get('/blocked-words', adminProtect, async (req, res) => {
+  try {
+    const Setting = require('../models/Setting');
+    const setting = await Setting.findOne({ key: 'blocked_words' });
+    res.json({ words: setting?.value || [] });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to load blocked words' });
+  }
+});
+
+router.post('/blocked-words', adminProtect, async (req, res) => {
+  try {
+    const Setting = require('../models/Setting');
+    const { words } = req.body;
+    await Setting.findOneAndUpdate(
+      { key: 'blocked_words' },
+      { key: 'blocked_words', value: words },
+      { upsert: true, new: true }
+    );
+    res.json({ message: 'Blocked words updated', words });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to update blocked words' });
+  }
+});
+
+router.post('/users/:id/temp-ban', adminProtect, async (req, res) => {
+  try {
+    const { hours, reason } = req.body;
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    const banExpiry = new Date();
+    banExpiry.setHours(banExpiry.getHours() + parseInt(hours || 1));
+    user.isBanned = true;
+    user.banReason = reason || `Temporary ban for ${hours} hours`;
+    user.banExpiresAt = banExpiry;
+    await user.save();
+    res.json({ message: `User banned for ${hours} hours`, banExpiresAt: banExpiry });
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to temp ban user' });
+  }
+});
 
 module.exports = router;
