@@ -115,15 +115,12 @@ const setupSocket = (io) => {
           const dbUser = await User.findById(socket.user.id);
           if (dbUser) {
             dbUser.chatWordsUsed = 0;
-            // Reset limit to default 2500 if it was boosted (optional: keep boosts)
-            // Remove next line if you want boosts to carry across sessions
             dbUser.chatWordLimit = dbUser.isPremium ? dbUser.chatWordLimit : 2500;
             await dbUser.save();
 
             socket.user.chatWordsUsed = 0;
             socket.user.chatWordLimit = dbUser.chatWordLimit;
 
-            // Send fresh limit info to client
             socket.emit('word_limit_update', {
               used: 0,
               limit: dbUser.isPremium ? null : dbUser.chatWordLimit,
@@ -199,11 +196,9 @@ const setupSocket = (io) => {
               });
             }
 
-            // Update DB and local socket state
             await User.findByIdAndUpdate(socket.user.id, { chatWordsUsed: newTotal });
             socket.user.chatWordsUsed = newTotal;
 
-            // Send updated stats to client
             socket.emit('word_limit_update', {
               used: newTotal,
               limit,
@@ -213,33 +208,65 @@ const setupSocket = (io) => {
           }
         } catch (err) {
           console.error('Word limit check failed:', err);
-          // Don't block the message if DB check fails
         }
       }
 
-      // Filter blocked words
       const filteredText = filterText(trimmed);
 
       const messageId = Date.now() + '_' + Math.random().toString(36).slice(2);
       const message = {
         id: messageId,
-        text: trimmed,           // sender নিজে original দেখবে
+        text: trimmed,
         senderId: socket.id,
         senderName: socket.user.name,
         timestamp: new Date().toISOString(),
       };
 
-      const filteredMessage = {
-        ...message,
-        text: filteredText,      // partner filtered দেখবে
-      };
+      const filteredMessage = { ...message, text: filteredText };
 
       const partnerSocket = io.sockets.sockets.get(partnerId);
-      if (partnerSocket) {
-        partnerSocket.emit('receive_message', filteredMessage);
-      }
+      if (partnerSocket) partnerSocket.emit('receive_message', filteredMessage);
 
       socket.emit('message_sent', message);
+    });
+
+    // ─── Send Voice Message ───────────────────────────────
+    // শুধু Premium user পাঠাতে পারবে, কিন্তু সবাই শুনতে পারবে
+    socket.on('send_voice', ({ audioData, duration }) => {
+      const partnerId = chatPairs[socket.id];
+      if (!partnerId) return socket.emit('error_msg', 'Not in a chat session');
+
+      // ── Premium check ──
+      if (!socket.user.isPremium) {
+        return socket.emit('voice_permission_denied', {
+          message: 'This feature is available for Premium users only 👑',
+        });
+      }
+
+      // audioData size limit — max ~1MB (base64 ~1.3MB string)
+      if (!audioData || audioData.length > 1400000) {
+        return socket.emit('error_msg', 'Voice message too large (max ~1MB)');
+      }
+
+      const messageId = Date.now() + '_' + Math.random().toString(36).slice(2);
+      const voiceMessage = {
+        id: messageId,
+        type: 'voice',
+        audioData,                        // base64 encoded audio
+        duration: duration || 0,          // seconds
+        senderId: socket.id,
+        senderName: socket.user.name,
+        timestamp: new Date().toISOString(),
+      };
+
+      // Partner শুনতে পারবে
+      const partnerSocket = io.sockets.sockets.get(partnerId);
+      if (partnerSocket) {
+        partnerSocket.emit('receive_voice', { ...voiceMessage, isOwn: false });
+      }
+
+      // Sender নিজেও confirm পাবে
+      socket.emit('voice_sent', { ...voiceMessage, isOwn: true });
     });
 
     // ─── Next Stranger ────────────────────────────────────
