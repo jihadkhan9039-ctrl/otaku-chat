@@ -2,14 +2,57 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    
+    <!-- আপনার পছন্দের থিম কালার (Dark Purple/Black) -->
     <meta name="theme-color" content="#050508" />
     <meta name="description" content="Otaku Chat - Anonymous random chat for anime lovers" />
     <title>Otaku Chat ⛩️</title>
+
+    <!-- PWA এর জন্য প্রয়োজনীয় লিঙ্কসমূহ -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icon.png" />
+    
+    <!-- মোবাইল ব্রাউজারে অ্যাপের লুক দেওয়ার জন্য -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Otaku Chat" />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+
+    <style>
+      /* অ্যাপের মতো ফিল দেওয়ার জন্য স্ক্রল এবং সিলেক্ট বন্ধ করা (ঐচ্ছিক) */
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #050508;
+        font-family: 'Poppins', sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+    </style>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
+    
+    <!-- আপনার অ্যাপের মূল কন্টেন্ট এখানে লোড হবে -->
     <div id="root"></div>
+
+    <!-- Service Worker রেজিস্ট্রেশন স্ক্রিপ্ট (PWA/APK এর জন্য বাধ্যতামূলক) -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/service-worker.js')
+            .then(registration => {
+              console.log('SW registered: ', registration);
+            })
+            .catch(registrationError => {
+              console.log('SW registration failed: ', registrationError);
+            });
+        });
+      }
+    </script>
   </body>
 </html>
