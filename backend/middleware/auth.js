@@ -12,8 +12,17 @@ const protect = async (req, res, next) => {
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.id).select('-password');
-    
+
     if (!user) return res.status(401).json({ message: 'User not found' });
+
+    // Check temporary ban expiry
+    if (user.isBanned && user.banExpiresAt && new Date() > user.banExpiresAt) {
+      user.isBanned = false;
+      user.banReason = '';
+      user.banExpiresAt = null;
+      await user.save();
+    }
+
     if (user.isBanned) return res.status(403).json({ message: 'Account banned: ' + user.banReason });
 
     // Auto-check premium expiry
