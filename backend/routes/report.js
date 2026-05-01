@@ -4,26 +4,28 @@
 const express = require('express');
 const router = express.Router();
 const Report = require('../models/Report');
-const { protect } = require('../middleware/auth');
+const { optionalAuth } = require('../middleware/auth');
 
-// POST /api/reports
-router.post('/', protect, async (req, res) => {
+// POST /api/reports — guest ও report করতে পারবে
+router.post('/', optionalAuth, async (req, res) => {
   try {
     const { reportedUserId, reason, description, reportedMessage } = req.body;
 
     if (!reportedUserId || !reason) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
-    if (reportedUserId === req.user._id.toString()) {
+
+    // Guest হলে reporter null থাকবে
+    if (req.user && reportedUserId === req.user._id.toString()) {
       return res.status(400).json({ message: "You can't report yourself" });
     }
 
     await Report.create({
-      reporter: req.user._id,
+      reporter: req.user?._id || null,
       reported: reportedUserId,
       reason,
       description: description || '',
-      reportedMessage: reportedMessage || '', // কোন message এর জন্য report
+      reportedMessage: reportedMessage || '',
     });
 
     res.json({ message: 'Report submitted. Thank you for keeping Otaku Chat safe!' });
