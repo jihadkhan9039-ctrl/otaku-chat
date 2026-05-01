@@ -12,7 +12,7 @@ const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 export default function HomePage() {
   const { user, refreshUser } = useAuth();
   const [claimingReward, setClaimingReward] = useState(false);
-  const [stats, setStats] = useState({ totalUsers: 0, onlineUsers: 0 });
+  const [stats, setStats] = useState({ totalUsers: 0, onlineUsers: 0, totalChats: 0 });
 
   const canClaimReward = () => {
     if (!user?.lastDailyReward) return true;
@@ -33,7 +33,6 @@ export default function HomePage() {
     }
   };
 
-  // Stats load
   useEffect(() => {
     const loadStats = async () => {
       try {
@@ -66,19 +65,25 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* ── Stats ── */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
-        <div className="card" style={{ flex: 1, textAlign: 'center', padding: '14px 10px' }}>
-          <div style={{ fontSize: 22, fontWeight: 900, fontFamily: 'var(--font-display)', color: 'var(--purple-glow)', marginBottom: 4 }}>
-            {stats.totalUsers || '—'}
+      {/* ── Stats 3 cards ── */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
+        <div className="card" style={{ flex: 1, textAlign: 'center', padding: '12px 8px' }}>
+          <div style={{ fontSize: 20, fontWeight: 900, fontFamily: 'var(--font-display)', color: 'var(--purple-glow)', marginBottom: 3 }}>
+            {stats.totalUsers || '0'}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>Total Users</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>👥 Users</div>
         </div>
-        <div className="card" style={{ flex: 1, textAlign: 'center', padding: '14px 10px' }}>
-          <div style={{ fontSize: 22, fontWeight: 900, fontFamily: 'var(--font-display)', color: 'var(--green)', marginBottom: 4 }}>
-            {stats.onlineUsers || '—'}
+        <div className="card" style={{ flex: 1, textAlign: 'center', padding: '12px 8px' }}>
+          <div style={{ fontSize: 20, fontWeight: 900, fontFamily: 'var(--font-display)', color: 'var(--green)', marginBottom: 3 }}>
+            {stats.onlineUsers || '0'}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>● Online Now</div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>● Online</div>
+        </div>
+        <div className="card" style={{ flex: 1, textAlign: 'center', padding: '12px 8px' }}>
+          <div style={{ fontSize: 20, fontWeight: 900, fontFamily: 'var(--font-display)', color: 'var(--neon-cyan)', marginBottom: 3 }}>
+            {stats.totalChats || '0'}
+          </div>
+          <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: 0.5 }}>💬 Chats</div>
         </div>
       </div>
 
@@ -120,17 +125,9 @@ export default function HomePage() {
 
       {/* ── Community Links ── */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
-        {/* Telegram */}
-        <a
-          href="https://t.me/+kFIPFuvZCzAxNDRl"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ textDecoration: 'none' }}
-        >
+        <a href="https://t.me/+kFIPFuvZCzAxNDRl" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
           <div className="feat-card" style={{ borderColor: 'rgba(0,136,204,0.3)' }}>
-            <div className="feat-icon" style={{ background: 'rgba(0,136,204,0.12)', borderColor: 'rgba(0,136,204,0.2)', fontSize: 24 }}>
-              ✈️
-            </div>
+            <div className="feat-icon" style={{ background: 'rgba(0,136,204,0.12)', borderColor: 'rgba(0,136,204,0.2)', fontSize: 24 }}>✈️</div>
             <div>
               <div className="feat-title" style={{ color: '#29b6f6' }}>Join our Official Telegram Channel</div>
               <div className="feat-desc">Get updates, announcements and more</div>
@@ -138,20 +135,12 @@ export default function HomePage() {
           </div>
         </a>
 
-        {/* Facebook */}
-        <a
-          href="https://facebook.com/groups/1999425814295540/"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{ textDecoration: 'none' }}
-        >
+        <a href="https://facebook.com/groups/1999425814295540/" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
           <div className="feat-card" style={{ borderColor: 'rgba(24,119,242,0.3)' }}>
-            <div className="feat-icon" style={{ background: 'rgba(24,119,242,0.12)', borderColor: 'rgba(24,119,242,0.2)', fontSize: 24 }}>
-              👥
-            </div>
+            <div className="feat-icon" style={{ background: 'rgba(24,119,242,0.12)', borderColor: 'rgba(24,119,242,0.2)', fontSize: 24 }}>👥</div>
             <div>
               <div className="feat-title" style={{ color: '#1877f2' }}>Join Official Facebook Group</div>
-              <div className="feat-desc" style={{ marginBottom: 2 }}>Meet with your partner here</div>
+              <div className="feat-desc">Meet with your partner here</div>
             </div>
           </div>
         </a>
