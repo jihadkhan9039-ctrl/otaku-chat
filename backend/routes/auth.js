@@ -1,19 +1,17 @@
 // ================================
-// AUTH ROUTES - FIXED VERSION
+// AUTH ROUTES
 // ================================
 const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
-const Transaction = require('../models/Transaction');
 const { protect } = require('../middleware/auth');
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-// ✅ 90 দিনের token
 const generateToken = (userId) => {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '90d' });
+  return jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '30d' });
 };
 
 // ─── Google OAuth Login ───────────────────────────────────
@@ -45,10 +43,6 @@ router.post('/google', async (req, res) => {
       return res.status(403).json({ message: 'Account banned: ' + user.banReason });
     }
 
-    // ✅ FIX: Login এর সময়ও populate করো
-    await user.populate('equippedAvatar');
-    await user.populate('purchasedItems', 'imageUrl name category');
-
     const token = generateToken(user._id);
 
     res.json({
@@ -61,9 +55,8 @@ router.post('/google', async (req, res) => {
         isPremium: user.isPremium,
         premiumExpiresAt: user.premiumExpiresAt,
         bio: user.bio,
-        equippedAvatar: user.equippedAvatar, // ✅ পুরো object
+        equippedAvatar: user.equippedAvatar,
         customAvatarUrl: user.customAvatarUrl,
-        purchasedItems: user.purchasedItems,
         role: user.role,
       }
     });
@@ -103,35 +96,27 @@ router.post('/guest', async (req, res) => {
 
 // ─── Get Current User ─────────────────────────────────────
 router.get('/me', protect, async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id)
-      .populate('equippedAvatar')
-      .populate('purchasedItems', 'imageUrl name category');
+  const user = await User.findById(req.user._id)
+    .populate('equippedAvatar', 'imageUrl name')
+    .populate('purchasedItems', 'imageUrl name category');
 
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    res.json({
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      bio: user.bio,
-      magicalStones: user.magicalStones,
-      isPremium: user.isPremium,
-      premiumExpiresAt: user.premiumExpiresAt,
-      equippedAvatar: user.equippedAvatar,
-      customAvatarUrl: user.customAvatarUrl,
-      purchasedItems: user.purchasedItems,
-      isGuest: user.isGuest,
-      role: user.role,
-      totalChats: user.totalChats,
-      lastDailyReward: user.lastDailyReward,
-      createdAt: user.createdAt,
-    });
-  } catch (err) {
-    res.status(500).json({ message: 'Failed to load user' });
-  }
+  res.json({
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    bio: user.bio,
+    magicalStones: user.magicalStones,
+    isPremium: user.isPremium,
+    premiumExpiresAt: user.premiumExpiresAt,
+    equippedAvatar: user.equippedAvatar,
+    customAvatarUrl: user.customAvatarUrl,
+    purchasedItems: user.purchasedItems,
+    isGuest: user.isGuest,
+    role: user.role,
+    totalChats: user.totalChats,
+    lastDailyReward: user.lastDailyReward,
+    createdAt: user.createdAt,
+  });
 });
 
 // ─── Daily Reward ─────────────────────────────────────────
@@ -157,6 +142,7 @@ router.post('/daily-reward', protect, async (req, res) => {
     user.lastDailyReward = now;
     await user.save();
 
+    const Transaction = require('../models/Transaction');
     await Transaction.create({
       user: user._id,
       type: 'daily_reward',
@@ -190,16 +176,23 @@ router.put('/profile', protect, async (req, res) => {
   }
 });
 
-// ─── Stats ────────────────────────────────────────────────
+// ─── Stats ───────────────────────────────────────────────
 router.get('/stats', async (req, res) => {
   try {
-    const totalUsers = await User.countDocuments({ isGuest: false });
     const { io } = require('../server');
     const sockets = await io.fetchSockets();
     const onlineUsers = sockets.length;
-    res.json({ totalUsers, onlineUsers });
+    const totalUsers = await User.countDocuments();
+    const totalChats = await User.aggregate([
+      { $group: { _id: null, total: { $sum: '$totalChats' } } }
+    ]);
+    res.json({
+      totalUsers,
+      onlineUsers,
+      totalChats: totalChats[0]?.total || 0,
+    });
   } catch {
-    res.json({ totalUsers: 0, onlineUsers: 0 });
+    res.json({ totalUsers: 0, onlineUsers: 0, totalChats: 0 });
   }
 });
 
