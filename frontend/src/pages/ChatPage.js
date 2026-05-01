@@ -1,5 +1,5 @@
 // ================================
-// CHAT PAGE - Fixed Navbar + Login Guard
+// CHAT PAGE - Fixed (Hooks Rules + Login Guard + Navbar)
 // ================================
 import React, { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
@@ -135,10 +135,7 @@ const LoginRequired = () => (
     padding: 24, textAlign: 'center',
   }}>
     <div style={{ fontSize: 64, marginBottom: 12 }}>🔐</div>
-    <h2 style={{
-      color: 'var(--purple-glow)', marginBottom: 10,
-      fontFamily: 'var(--font-display)', fontSize: 22,
-    }}>
+    <h2 style={{ color: 'var(--purple-glow)', marginBottom: 10, fontFamily: 'var(--font-display)', fontSize: 22 }}>
       Login Required
     </h2>
     <p style={{ color: 'var(--text-dim)', marginBottom: 6, fontSize: 14, maxWidth: 280 }}>
@@ -147,9 +144,7 @@ const LoginRequired = () => (
     <p style={{ color: 'var(--text-muted)', marginBottom: 28, fontSize: 13 }}>
       Login with Gmail or Guest account to start chatting!
     </p>
-
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 280 }}>
-      {/* Gmail Login */}
       <Link to="/login" style={{ textDecoration: 'none' }}>
         <button style={{
           width: '100%', padding: '13px 20px', borderRadius: 14,
@@ -167,8 +162,6 @@ const LoginRequired = () => (
           Continue with Gmail
         </button>
       </Link>
-
-      {/* Guest Login */}
       <Link to="/guest-login" style={{ textDecoration: 'none' }}>
         <button style={{
           width: '100%', padding: '13px 20px', borderRadius: 14,
@@ -181,7 +174,6 @@ const LoginRequired = () => (
         </button>
       </Link>
     </div>
-
     <p style={{ marginTop: 20, color: 'var(--text-muted)', fontSize: 11 }}>
       Guest accounts have limited features.{' '}
       <Link to="/login" style={{ color: 'var(--purple-light)' }}>Login</Link> for full access.
@@ -194,11 +186,7 @@ export default function ChatPage() {
   const { user, token } = useAuth();
   const navigate = useNavigate();
 
-  // ✅ LOGIN GUARD — login না থাকলে LoginRequired দেখাও
-  if (!user && !token) {
-    return <LoginRequired />;
-  }
-
+  // ✅ সব hooks আগে — React Rules of Hooks মেনে চলা
   const [socket, setSocket] = useState(null);
   const [status, setStatus] = useState('idle');
   const [messages, setMessages] = useState([]);
@@ -209,17 +197,15 @@ export default function ChatPage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState('spam');
   const [menuOpen, setMenuOpen] = useState(false);
-
   const [wordLimit, setWordLimit] = useState({ used: 0, limit: 2500, remaining: 2500 });
   const [boostLoading, setBoostLoading] = useState(false);
-
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
+
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
   const recordingTimerRef = useRef(null);
   const elapsedRef = useRef(0);
-
   const messagesEndRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const inputRef = useRef(null);
@@ -234,6 +220,9 @@ export default function ChatPage() {
   }, [messages]);
 
   useEffect(() => {
+    // login না থাকলে socket connect করব না
+    if (!user && !token) return;
+
     const s = io(SOCKET_URL, {
       auth: { token: token || '' },
       transports: ['websocket', 'polling'],
@@ -266,7 +255,12 @@ export default function ChatPage() {
 
     setSocket(s);
     return () => { s.disconnect(); };
-  }, [token]);
+  }, [token, user]);
+
+  // ✅ LOGIN GUARD — সব hooks এর পরে, এখানে safe
+  if (!user && !token) {
+    return <LoginRequired />;
+  }
 
   // ── Voice Recording ──────────────────────────────────────
   const startRecording = async () => {
@@ -398,24 +392,17 @@ export default function ChatPage() {
   return (
     <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--black)', position: 'relative' }}>
 
-      {/* ✅ FIXED HEADER / NAVBAR */}
+      {/* ✅ FIXED NAVBAR */}
       <div style={{
-        padding: '8px 12px',
-        background: 'var(--dark2)',
+        padding: '8px 12px', background: 'var(--dark2)',
         borderBottom: '1px solid var(--border)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        flexShrink: 0,
+        display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0,
       }}>
-
-        {/* Back Button */}
         <button onClick={handleBack} style={{
           background: 'none', border: 'none', color: 'var(--purple-light)',
           fontSize: 20, cursor: 'pointer', flexShrink: 0, padding: '0 4px',
         }}>←</button>
 
-        {/* Avatar */}
         <div style={{ flexShrink: 0 }}>
           {partnerInfo?.avatarUrl ? (
             <img src={partnerInfo.avatarUrl} alt="" style={{
@@ -427,53 +414,32 @@ export default function ChatPage() {
           )}
         </div>
 
-        {/* Name + Status — flex: 1 with minWidth: 0 so it shrinks properly */}
+        {/* Name + Status — flex:1 minWidth:0 দিয়ে properly shrink হবে */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 5,
-            overflow: 'hidden',
-          }}>
-            {/* Name — truncate করবে কিন্তু পুরো space নেবে */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, overflow: 'hidden' }}>
             <span style={{
               fontWeight: 700, fontSize: 14, color: 'var(--text)',
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              minWidth: 0,
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0,
             }}>
               {partnerInfo?.name || 'Stranger'}
             </span>
-
-            {/* ✅ Premium badge — name এর পাশে, সবসময় visible */}
+            {/* Partner premium badge */}
             {partnerInfo?.isPremium && (
               <span style={{
                 flexShrink: 0,
                 background: 'linear-gradient(135deg, #f59e0b, #fbbf24)',
-                color: '#000',
-                fontSize: 9,
-                fontWeight: 800,
-                padding: '2px 6px',
-                borderRadius: 20,
-                letterSpacing: '0.03em',
-                whiteSpace: 'nowrap',
-              }}>
-                ★ PRO
-              </span>
+                color: '#000', fontSize: 9, fontWeight: 800,
+                padding: '2px 6px', borderRadius: 20, whiteSpace: 'nowrap',
+              }}>★ PRO</span>
             )}
           </div>
-
-          {/* Status */}
-          <div style={{
-            fontSize: 10,
-            color: status === 'connected' ? 'var(--green)' : 'var(--red)',
-            marginTop: 1,
-          }}>
+          <div style={{ fontSize: 10, color: status === 'connected' ? 'var(--green)' : 'var(--red)', marginTop: 1 }}>
             {status === 'connected' ? '● Connected' : '○ Disconnected'}
           </div>
         </div>
 
-        {/* Right Side Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-
-          {/* Word Limit Badge — non-premium user */}
+          {/* Word limit badge */}
           {user && !user.isPremium && status === 'connected' && (
             <div style={{
               display: 'flex', flexDirection: 'column', alignItems: 'center',
@@ -491,27 +457,22 @@ export default function ChatPage() {
                   fontSize: 9, textDecoration: 'underline', padding: 0, cursor: 'pointer',
                   opacity: boostLoading ? 0.5 : 1, whiteSpace: 'nowrap',
                 }}
-              >
-                🪨 +150w (2 stones)
-              </button>
+              >🪨 +150w (2 stones)</button>
             </div>
           )}
 
-          {/* ✅ Premium Infinity Badge — premium user দের জন্য */}
+          {/* Premium badge — নিজে premium হলে */}
           {user?.isPremium && status === 'connected' && (
             <div style={{
               background: 'linear-gradient(135deg, rgba(251,191,36,0.15), rgba(245,158,11,0.1))',
               padding: '4px 10px', borderRadius: 8,
               border: '1px solid rgba(251,191,36,0.35)',
-              fontSize: 11, color: '#fbbf24', fontWeight: 800,
-              display: 'flex', alignItems: 'center', gap: 4,
-              whiteSpace: 'nowrap',
+              fontSize: 11, color: '#fbbf24', fontWeight: 800, whiteSpace: 'nowrap',
             }}>
               💎 Otaku Premium
             </div>
           )}
 
-          {/* Next Button */}
           <button
             className="btn btn-primary btn-sm"
             onClick={status === 'connected' ? handleNextStranger : handleStartSearch}
@@ -520,7 +481,6 @@ export default function ChatPage() {
             {status === 'connected' ? '⏭ Next' : '🔍 New'}
           </button>
 
-          {/* Menu Button */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             style={{
@@ -533,10 +493,7 @@ export default function ChatPage() {
       </div>
 
       {/* Messages */}
-      <div style={{
-        flex: 1, overflowY: 'auto', padding: '16px',
-        display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0,
-      }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0 }}>
         {messages.map((msg, i) => {
           if (msg.type === 'system') {
             return (
@@ -577,16 +534,10 @@ export default function ChatPage() {
 
         {isTyping && status === 'connected' && (
           <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
-            <div style={{
-              padding: '10px 16px', borderRadius: '18px 18px 18px 4px',
-              background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border)',
-            }}>
+            <div style={{ padding: '10px 16px', borderRadius: '18px 18px 18px 4px', background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border)' }}>
               <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                 {[0, 0.2, 0.4].map((delay, idx) => (
-                  <div key={idx} style={{
-                    width: 6, height: 6, borderRadius: '50%', background: 'var(--text-muted)',
-                    animation: `bounce 1s ease-in-out ${delay}s infinite`,
-                  }} />
+                  <div key={idx} style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-muted)', animation: `bounce 1s ease-in-out ${delay}s infinite` }} />
                 ))}
               </div>
             </div>
@@ -599,8 +550,7 @@ export default function ChatPage() {
       <div style={{
         padding: '10px 12px', background: 'var(--dark2)',
         borderTop: '1px solid var(--border)',
-        display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0,
-        position: 'relative',
+        display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0, position: 'relative',
       }}>
         {isRecording && (
           <div style={{
@@ -621,7 +571,6 @@ export default function ChatPage() {
             onMouseLeave={() => { if (isRecording) stopRecording(); }}
             onTouchStart={(e) => { e.preventDefault(); startRecording(); }}
             onTouchEnd={(e) => { e.preventDefault(); stopRecording(); }}
-            title={user?.isPremium ? 'Hold to record voice' : 'Premium only 👑'}
             style={{
               width: 42, height: 42, borderRadius: '50%', flexShrink: 0,
               background: isRecording ? 'rgba(239,68,68,0.35)' : user?.isPremium ? 'rgba(124,58,237,0.2)' : 'rgba(255,255,255,0.04)',
@@ -629,8 +578,7 @@ export default function ChatPage() {
               color: isRecording ? 'var(--red)' : user?.isPremium ? 'var(--purple-light)' : 'var(--text-muted)',
               cursor: 'pointer', fontSize: 18,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              transition: 'all 0.15s',
-              animation: isRecording ? 'pulse 1s infinite' : 'none',
+              transition: 'all 0.15s', animation: isRecording ? 'pulse 1s infinite' : 'none',
               userSelect: 'none', WebkitUserSelect: 'none',
             }}
           >
