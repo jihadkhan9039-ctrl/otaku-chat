@@ -1,5 +1,5 @@
 // ================================
-// LOGIN PAGE - External Browser Google Login (Median App Compatible)
+// LOGIN PAGE - Deep Link for Median App
 // ================================
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
@@ -9,16 +9,16 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
 const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
 
-// ── Median/WebView detect করো ──────────────────────────────
+// ── Median/WebView detect ────────────────────────────────
 const isWebView = () => {
   const ua = navigator.userAgent || '';
   return (
-    ua.includes('wv') ||           // Android WebView
-    ua.includes('Median') ||       // Median app
-    ua.includes('gonative') ||     // GoNative
-    (ua.includes('Android') && !ua.includes('Chrome') && !ua.includes('Firefox')) ||
-    window.navigator.standalone === true  // iOS PWA
+    ua.includes('median') ||
+    ua.includes('Median') ||
+    ua.includes('gonative') ||
+    (ua.includes('wv') && ua.includes('Android'))
   );
 };
 
@@ -28,18 +28,23 @@ export default function LoginPage() {
   const location = useLocation();
   const [loading, setLoading] = useState(false);
 
-  // ── Deep link callback handle ────────────────────────────
-  // App এ ফিরে আসার পর URL এ token থাকবে
+  // ── Deep link callback — app এ ফিরে আসার পর token catch ──
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const token = params.get('token');
     const userData = params.get('user');
+    const error = params.get('error');
+
+    if (error) {
+      toast.error('Google login failed. Please try again.');
+      return;
+    }
 
     if (token && userData) {
       try {
         const user = JSON.parse(decodeURIComponent(userData));
         login(token, user);
-        toast.success(`Welcome back, ${user.name}! 🎌`);
+        toast.success(`Welcome, ${user.name}! 🎌`);
         navigate('/');
       } catch (err) {
         toast.error('Login failed. Please try again.');
@@ -47,7 +52,7 @@ export default function LoginPage() {
     }
   }, [location]);
 
-  // ── Normal browser Google login ──────────────────────────
+  // ── Normal browser Google login (website) ────────────────
   const handleGoogleSuccess = async (tokenResponse) => {
     setLoading(true);
     try {
@@ -60,7 +65,7 @@ export default function LoginPage() {
         userInfo: userInfo.data,
       });
       login(res.data.token, res.data.user);
-      toast.success(`Welcome back, ${res.data.user.name}! 🎌`);
+      toast.success(`Welcome, ${res.data.user.name}! 🎌`);
       navigate('/');
     } catch (err) {
       toast.error('Google login failed. Please try again.');
@@ -74,12 +79,11 @@ export default function LoginPage() {
     onError: () => toast.error('Google login cancelled'),
   });
 
-  // ── WebView/App এ external browser এ Google login ────────
+  // ── App Google login → external browser এ যাবে ──────────
   const handleAppGoogleLogin = () => {
-    // Backend এর OAuth redirect URL এ পাঠাবো
-    // Backend login শেষে app এ deep link দিয়ে ফিরবে
-    const redirectUrl = `${process.env.REACT_APP_BACKEND_URL || 'https://your-backend.com'}/api/auth/google-redirect`;
-    window.location.href = redirectUrl;
+    // source=app দিলে backend বুঝবে app থেকে এসেছে
+    // callback এ deep link দিয়ে app এ ফিরবে
+    window.location.href = `${BACKEND_URL}/api/auth/google-redirect?source=app`;
   };
 
   // ── Guest Login ──────────────────────────────────────────
@@ -180,7 +184,9 @@ export default function LoginPage() {
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
               </svg>
               Continue with Google
-              {inApp && <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 4 }}>(Browser)</span>}
+              {inApp && (
+                <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>(Browser)</span>
+              )}
             </>
           )}
         </button>
