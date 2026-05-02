@@ -1,8 +1,8 @@
 // ================================
-// LOGIN PAGE
+// LOGIN PAGE - External Browser Google Login (Median App Compatible)
 // ================================
-import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useGoogleLogin } from '@react-oauth/google';
 import axios from 'axios';
 import toast from 'react-hot-toast';
@@ -10,25 +10,55 @@ import { useAuth } from '../context/AuthContext';
 
 const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
+// ── Median/WebView detect করো ──────────────────────────────
+const isWebView = () => {
+  const ua = navigator.userAgent || '';
+  return (
+    ua.includes('wv') ||           // Android WebView
+    ua.includes('Median') ||       // Median app
+    ua.includes('gonative') ||     // GoNative
+    (ua.includes('Android') && !ua.includes('Chrome') && !ua.includes('Firefox')) ||
+    window.navigator.standalone === true  // iOS PWA
+  );
+};
+
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [loading, setLoading] = useState(false);
 
+  // ── Deep link callback handle ────────────────────────────
+  // App এ ফিরে আসার পর URL এ token থাকবে
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token');
+    const userData = params.get('user');
+
+    if (token && userData) {
+      try {
+        const user = JSON.parse(decodeURIComponent(userData));
+        login(token, user);
+        toast.success(`Welcome back, ${user.name}! 🎌`);
+        navigate('/');
+      } catch (err) {
+        toast.error('Login failed. Please try again.');
+      }
+    }
+  }, [location]);
+
+  // ── Normal browser Google login ──────────────────────────
   const handleGoogleSuccess = async (tokenResponse) => {
     setLoading(true);
     try {
-      // Get ID token via tokeninfo
       const userInfo = await axios.get(
         `https://www.googleapis.com/oauth2/v3/userinfo`,
         { headers: { Authorization: `Bearer ${tokenResponse.access_token}` } }
       );
-      
       const res = await axios.post(`${API}/auth/google`, {
         credential: tokenResponse.access_token,
         userInfo: userInfo.data,
       });
-      
       login(res.data.token, res.data.user);
       toast.success(`Welcome back, ${res.data.user.name}! 🎌`);
       navigate('/');
@@ -44,6 +74,15 @@ export default function LoginPage() {
     onError: () => toast.error('Google login cancelled'),
   });
 
+  // ── WebView/App এ external browser এ Google login ────────
+  const handleAppGoogleLogin = () => {
+    // Backend এর OAuth redirect URL এ পাঠাবো
+    // Backend login শেষে app এ deep link দিয়ে ফিরবে
+    const redirectUrl = `${process.env.REACT_APP_BACKEND_URL || 'https://your-backend.com'}/api/auth/google-redirect`;
+    window.location.href = redirectUrl;
+  };
+
+  // ── Guest Login ──────────────────────────────────────────
   const handleGuestLogin = async () => {
     setLoading(true);
     try {
@@ -58,6 +97,8 @@ export default function LoginPage() {
     }
   };
 
+  const inApp = isWebView();
+
   return (
     <div style={{
       minHeight: '100vh',
@@ -69,18 +110,15 @@ export default function LoginPage() {
       position: 'relative',
       overflow: 'hidden',
     }}>
-      {/* Background effects */}
+      {/* Background */}
       <div style={{
         position: 'absolute', inset: 0, zIndex: 0,
         background: 'radial-gradient(ellipse at 20% 50%, rgba(124,58,237,0.15) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(232,121,249,0.1) 0%, transparent 60%)',
       }} />
-      
-      {/* Decorative circles */}
       {[...Array(5)].map((_, i) => (
         <div key={i} style={{
           position: 'absolute',
-          width: 200 + i * 100,
-          height: 200 + i * 100,
+          width: 200 + i * 100, height: 200 + i * 100,
           borderRadius: '50%',
           border: '1px solid rgba(124,58,237,0.05)',
           top: '50%', left: '50%',
@@ -105,39 +143,29 @@ export default function LoginPage() {
           <div style={{ fontSize: 48, marginBottom: 12 }}>⛩️</div>
           <h1 style={{
             fontFamily: 'var(--font-display)',
-            fontSize: 28,
-            fontWeight: 900,
+            fontSize: 28, fontWeight: 900,
             background: 'var(--gradient)',
             WebkitBackgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
-            letterSpacing: 2,
-            marginBottom: 8,
+            letterSpacing: 2, marginBottom: 8,
           }}>OTAKU CHAT</h1>
           <p style={{ color: 'var(--text-dim)', fontSize: 14 }}>
             Random anonymous chat for anime lovers ✨
           </p>
         </div>
 
-        {/* Google Login */}
+        {/* Google Login Button */}
         <button
-          onClick={() => googleLogin()}
+          onClick={inApp ? handleAppGoogleLogin : () => googleLogin()}
           disabled={loading}
           style={{
-            width: '100%',
-            padding: '14px 20px',
-            borderRadius: 12,
+            width: '100%', padding: '14px 20px', borderRadius: 12,
             border: '1px solid rgba(255,255,255,0.1)',
             background: 'rgba(255,255,255,0.05)',
-            color: 'var(--text)',
-            fontSize: 15,
-            fontWeight: 600,
+            color: 'var(--text)', fontSize: 15, fontWeight: 600,
             cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 12,
-            transition: 'all 0.2s',
-            marginBottom: 16,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12,
+            transition: 'all 0.2s', marginBottom: 16,
             fontFamily: 'var(--font-body)',
           }}
           onMouseEnter={e => !loading && (e.currentTarget.style.background = 'rgba(255,255,255,0.1)')}
@@ -152,6 +180,7 @@ export default function LoginPage() {
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
               </svg>
               Continue with Google
+              {inApp && <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 4 }}>(Browser)</span>}
             </>
           )}
         </button>
@@ -174,11 +203,10 @@ export default function LoginPage() {
         </button>
 
         <p style={{ color: 'var(--text-muted)', fontSize: 12, textAlign: 'center', marginTop: 24 }}>
-          By continuing, you agree to our Terms of Service.<br/>
+          By continuing, you agree to our Terms of Service.<br />
           Guest accounts have limited features.
         </p>
 
-        {/* Admin link */}
         <div style={{ textAlign: 'center', marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
           <Link to="/admin" style={{ color: 'var(--text-muted)', fontSize: 12, textDecoration: 'none' }}>
             🔐 Admin Panel
