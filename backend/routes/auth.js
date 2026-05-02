@@ -1,5 +1,5 @@
 // ================================
-// AUTH ROUTES - Google Redirect for App Deep Link
+// AUTH ROUTES - Deep Link for Median App
 // ================================
 const express = require('express');
 const router = express.Router();
@@ -11,7 +11,7 @@ const { protect } = require('../middleware/auth');
 const client = new OAuth2Client(
   process.env.GOOGLE_CLIENT_ID,
   process.env.GOOGLE_CLIENT_SECRET,
-  process.env.GOOGLE_REDIRECT_URI // e.g. https://your-backend.com/api/auth/google-callback
+  process.env.GOOGLE_REDIRECT_URI
 );
 
 const generateToken = (userId) => {
@@ -62,29 +62,31 @@ router.post('/google', async (req, res) => {
 
 // ─── Google Redirect (App এর জন্য — browser এ open হবে) ──
 // GET /api/auth/google-redirect
-// App থেকে এই URL এ পাঠাবে → Google login page এ যাবে
 router.get('/google-redirect', (req, res) => {
+  const source = req.query.source || 'web';
   const authUrl = client.generateAuthUrl({
     access_type: 'offline',
     scope: ['profile', 'email'],
     prompt: 'select_account',
+    state: source, // 'app' or 'web' — callback এ ফিরে আসবে
   });
   res.redirect(authUrl);
 });
 
-// ─── Google OAuth Callback (App deep link) ───────────────
+// ─── Google OAuth Callback ────────────────────────────────
 // GET /api/auth/google-callback
-// Google login শেষে এখানে আসবে, তারপর app এ deep link দিয়ে ফিরবে
 router.get('/google-callback', async (req, res) => {
   try {
-    const { code } = req.query;
-    if (!code) return res.redirect(`${process.env.FRONTEND_URL}/login?error=no_code`);
+    const { code, state } = req.query;
+    const source = state || 'web'; // 'app' or 'web'
 
-    // Code দিয়ে token নাও
+    if (!code) {
+      return res.redirect(`${process.env.FRONTEND_URL}/login?error=no_code`);
+    }
+
     const { tokens } = await client.getToken(code);
     client.setCredentials(tokens);
 
-    // User info নাও
     const ticket = await client.verifyIdToken({
       idToken: tokens.id_token,
       audience: process.env.GOOGLE_CLIENT_ID,
@@ -92,9 +94,10 @@ router.get('/google-callback', async (req, res) => {
     const payload = ticket.getPayload();
     const { sub: googleId, email, name, picture } = payload;
 
-    if (!email) return res.redirect(`${process.env.FRONTEND_URL}/login?error=no_email`);
+    if (!email) {
+      return res.redirect(`${process.env.FRONTEND_URL}/login?error=no_email`);
+    }
 
-    // User খোঁজো বা বানাও
     let user = await User.findOne({ email });
     if (!user) {
       user = await User.create({
@@ -113,8 +116,6 @@ router.get('/google-callback', async (req, res) => {
     }
 
     const token = generateToken(user._id);
-
-    // User data encode করো
     const userData = encodeURIComponent(JSON.stringify({
       id: user._id, name: user.name, email: user.email,
       magicalStones: user.magicalStones, isPremium: user.isPremium,
@@ -123,10 +124,13 @@ router.get('/google-callback', async (req, res) => {
       customAvatarUrl: user.customAvatarUrl, role: user.role,
     }));
 
-    // ── App এ deep link দিয়ে ফিরে যাও ──
-    // Frontend এর /login page এ token + user data দিয়ে redirect করবে
-    // LoginPage.js এ useEffect এটা catch করবে
-    res.redirect(`${process.env.FRONTEND_URL}/login?token=${token}&user=${userData}`);
+    if (source === 'app') {
+      // ── Median App → deep link দিয়ে app এ ফিরবে ──
+      res.redirect(`otakuchat://login?token=${token}&user=${userData}`);
+    } else {
+      // ── Website → normal redirect ──
+      res.redirect(`${process.env.FRONTEND_URL}/login?token=${token}&user=${userData}`);
+    }
 
   } catch (err) {
     console.error('Google callback error:', err);
@@ -204,7 +208,10 @@ router.post('/daily-reward', protect, async (req, res) => {
       description: `Daily login reward: +${reward} Magical Stones`
     });
 
-    res.json({ message: `+${reward} Magical Stones claimed!`, stones: user.magicalStones, reward });
+    res.json({
+      message: `+${reward} Magical Stones claimed!`,
+      stones: user.magicalStones, reward
+    });
   } catch (err) {
     res.status(500).json({ message: 'Failed to claim reward' });
   }
@@ -230,7 +237,6 @@ router.get('/stats', async (req, res) => {
     const { io } = require('../server');
     const sockets = await io.fetchSockets();
     const onlineUsers = sockets.length;
-    // Guest সহ সব user count করবে
     const totalUsers = await User.countDocuments();
     const totalChats = await User.aggregate([
       { $group: { _id: null, total: { $sum: '$totalChats' } } }
