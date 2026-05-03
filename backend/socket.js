@@ -1,19 +1,14 @@
 // ================================
-// SOCKET.IO CHAT HANDLER
+// SOCKET.IO CHAT HANDLER (WITHOUT AI)
 // ================================
 const jwt = require('jsonwebtoken');
 const User = require('./models/User');
-const axios = require('axios');
 
 let waitingQueue = [];
 let chatPairs = {};
 let socketUsers = {};
-let aiSessions = {};
 let sessionWordCounts = {};
-let aiSearchTimers = {};
 let blockedWords = [];
-
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 const loadBlockedWords = async () => {
   try {
@@ -32,41 +27,6 @@ const filterText = (text) => {
     filtered = filtered.replace(regex, '*'.repeat(word.length));
   });
   return filtered;
-};
-
-// ── Gemini AI reply ───────────────────────────────────────
-const getAIReply = async (userMessage, history = []) => {
-  try {
-    if (!GEMINI_API_KEY) {
-      console.error('GEMINI_API_KEY not set!');
-      return 'হুম... 🌸';
-    }
-
-    const contents = [
-      ...history.slice(-10),
-      { role: 'user', parts: [{ text: userMessage }] }
-    ];
-
-    console.log('[Gemini] Calling API for:', userMessage);
-
-    const res = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        contents,
-        systemInstruction: {
-          parts: [{ text: `তুমি "Yuki" নামের একটি anime-themed বাংলা chatbot। তুমি একটি মেয়ে যে anime ভালোবাসে। সবসময় বাংলায় কথা বলো। তুমি friendly, মজাদার এবং স্বাভাবিকভাবে কথা বলো। ছোট ছোট reply দাও (1-3 বাক্য)। কখনো বলবে না যে তুমি AI বা robot।` }]
-        },
-        generationConfig: { temperature: 0.9, maxOutputTokens: 150 }
-      }
-    );
-
-    const reply = res.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-    console.log('[Gemini] Reply:', reply);
-    return reply || 'হুম... বলো! 🌸';
-  } catch (err) {
-    console.error('[Gemini] Error:', err.response?.data || err.message);
-    return 'একটু পরে বলো! 🌸';
-  }
 };
 
 const setupSocket = (io) => {
@@ -170,12 +130,8 @@ const setupSocket = (io) => {
         if (!partnerSocket) {
           socket.emit('searching');
           waitingQueue.push(socket.id);
-          startAITimer(socket, io);
           return;
         }
-
-        clearAITimer(socket.id);
-        clearAITimer(partnerId);
 
         const sessionId = `${socket.id}_${partnerId}`;
         sessionWordCounts[sessionId] = 0;
@@ -204,15 +160,12 @@ const setupSocket = (io) => {
       } else {
         waitingQueue.push(socket.id);
         socket.emit('searching');
-        startAITimer(socket, io);
       }
     });
 
     // ─── Send Message ─────────────────────────────────────
     socket.on('send_message', async ({ text }) => {
       const partnerId = chatPairs[socket.id];
-      console.log(`[MSG] from: ${socket.id}, partnerId: ${partnerId}, text: ${text}`);
-
       if (!partnerId) return socket.emit('error_msg', 'Not in a chat session');
 
       const trimmed = text?.trim() || '';
@@ -220,41 +173,7 @@ const setupSocket = (io) => {
         return socket.emit('error_msg', 'Message invalid or too long (max 500 chars)');
       }
 
-      // ── AI Bot session ──
-      if (partnerId === 'AI_BOT') {
-        console.log('[AI] Sending to Yuki:', trimmed);
-        const messageId = Date.now() + '_' + Math.random().toString(36).slice(2);
-        socket.emit('message_sent', {
-          id: messageId, text: trimmed,
-          senderId: socket.id, senderName: socket.user.name,
-          timestamp: new Date().toISOString(),
-        });
-
-        socket.emit('partner_typing', true);
-
-        const session = aiSessions[socket.id] || { history: [] };
-        const reply = await getAIReply(trimmed, session.history);
-
-        socket.emit('partner_typing', false);
-
-        session.history.push(
-          { role: 'user', parts: [{ text: trimmed }] },
-          { role: 'model', parts: [{ text: reply }] }
-        );
-        aiSessions[socket.id] = session;
-
-        socket.emit('receive_message', {
-          id: Date.now() + '_ai',
-          text: reply,
-          senderId: 'AI_BOT',
-          senderName: 'Yuki 🌸',
-          timestamp: new Date().toISOString(),
-          isOwn: false,
-        });
-        return;
-      }
-
-      // ── Shared Word Limit Check ──
+      // Shared Word Limit Check
       const sessionId = socket.sessionId;
       if (sessionId && !socket.user.isPremium) {
         const wordCount = trimmed.split(/\s+/).filter(Boolean).length;
@@ -295,7 +214,7 @@ const setupSocket = (io) => {
     // ─── Send Voice ───────────────────────────────────────
     socket.on('send_voice', ({ audioData, duration }) => {
       const partnerId = chatPairs[socket.id];
-      if (!partnerId || partnerId === 'AI_BOT') return socket.emit('error_msg', 'Not in a chat session');
+      if (!partnerId) return socket.emit('error_msg', 'Not in a chat session');
 
       if (!socket.user.isPremium) {
         return socket.emit('voice_permission_denied', {
@@ -322,11 +241,7 @@ const setupSocket = (io) => {
     // ─── Next Stranger ────────────────────────────────────
     socket.on('next_stranger', () => {
       const partnerId = chatPairs[socket.id];
-
-      if (partnerId === 'AI_BOT') {
-        delete aiSessions[socket.id];
-        delete chatPairs[socket.id];
-      } else if (partnerId) {
+      if (partnerId) {
         const partnerSocket = io.sockets.sockets.get(partnerId);
         if (partnerSocket) {
           partnerSocket.emit('partner_left');
@@ -341,7 +256,6 @@ const setupSocket = (io) => {
 
       socket.emit('searching');
       waitingQueue.push(socket.id);
-      startAITimer(socket, io);
     });
 
     // ─── Stop Chat ────────────────────────────────────────
@@ -353,7 +267,7 @@ const setupSocket = (io) => {
     // ─── Typing ───────────────────────────────────────────
     socket.on('typing', (isTyping) => {
       const partnerId = chatPairs[socket.id];
-      if (partnerId && partnerId !== 'AI_BOT') {
+      if (partnerId) {
         const partnerSocket = io.sockets.sockets.get(partnerId);
         if (partnerSocket) partnerSocket.emit('partner_typing', isTyping);
       }
@@ -361,7 +275,6 @@ const setupSocket = (io) => {
 
     // ─── Disconnect ───────────────────────────────────────
     socket.on('disconnect', () => {
-      console.log(`[Socket] Disconnected: ${socket.id}`);
       cleanupUser(socket.id);
       delete socketUsers[socket.id];
       if (!socket.user.isGuest) {
@@ -369,58 +282,10 @@ const setupSocket = (io) => {
       }
     });
 
-    // ── AI Timer ──────────────────────────────────────────
-    function startAITimer(socket, io) {
-      clearAITimer(socket.id);
-      aiSearchTimers[socket.id] = setTimeout(() => {
-        if (waitingQueue.includes(socket.id)) {
-          console.log(`[AI] No stranger found for ${socket.id}, connecting to Yuki`);
-          waitingQueue = waitingQueue.filter(id => id !== socket.id);
-          chatPairs[socket.id] = 'AI_BOT';
-          aiSessions[socket.id] = { history: [] };
-
-          socket.emit('chat_connected', {
-            partnerId: 'AI_BOT',
-            partnerInfo: {
-              name: 'Yuki',
-              avatarUrl: null,
-              isPremium: false,
-              isBot: true,
-            }
-          });
-
-          setTimeout(async () => {
-            socket.emit('partner_typing', true);
-            await new Promise(r => setTimeout(r, 1200));
-            socket.emit('partner_typing', false);
-            socket.emit('receive_message', {
-              id: 'ai_greet',
-              text: 'হ্যালো! আমি Yuki 🌸 এখন কোনো stranger নেই, আমার সাথে কথা বলো! তুমি কেমন আছো?',
-              senderId: 'AI_BOT',
-              senderName: 'Yuki 🌸',
-              timestamp: new Date().toISOString(),
-              isOwn: false,
-            });
-          }, 500);
-        }
-      }, 15000);
-    }
-
-    function clearAITimer(socketId) {
-      if (aiSearchTimers[socketId]) {
-        clearTimeout(aiSearchTimers[socketId]);
-        delete aiSearchTimers[socketId];
-      }
-    }
-
     function cleanupUser(socketId) {
-      clearAITimer(socketId);
       waitingQueue = waitingQueue.filter(id => id !== socketId);
-
       const partnerId = chatPairs[socketId];
-      if (partnerId === 'AI_BOT') {
-        delete aiSessions[socketId];
-      } else if (partnerId) {
+      if (partnerId) {
         const partnerSocket = io.sockets.sockets.get(partnerId);
         if (partnerSocket) {
           partnerSocket.emit('partner_left');
