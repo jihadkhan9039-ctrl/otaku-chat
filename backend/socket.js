@@ -3,15 +3,15 @@
 // ================================
 const jwt = require('jsonwebtoken');
 const User = require('./models/User');
-const https = require('https');
+const axios = require('axios');
 
 // Waiting queue for matchmaking
 let waitingQueue = [];
 let chatPairs = {};
 let socketUsers = {};
-let aiSessions = {}; // AI bot sessions { socketId: { history: [], wordCount: 0 } }
-let sessionWordCounts = {}; // shared word count per session { sessionId: count }
-let aiSearchTimers = {}; // timers for AI bot connect
+let aiSessions = {};
+let sessionWordCounts = {};
+let aiSearchTimers = {};
 
 // Word filter list
 let blockedWords = [];
@@ -39,56 +39,30 @@ const filterText = (text) => {
   return filtered;
 };
 
-// ── Gemini AI reply ───────────────────────────────────────
-const getAIReply = (userMessage, history = []) => {
-  return new Promise((resolve) => {
-    const systemPrompt = `তুমি একটি anime-themed বাংলা chatbot। তুমি "Yuki" নামের একটি মেয়ে যে anime ভালোবাসে। 
-তুমি সবসময় বাংলায় কথা বলবে। তুমি friendly, মজাদার এবং anime নিয়ে কথা বলতে ভালোবাসো।
-ছোট ছোট reply দাও (1-3 বাক্য)। কখনো বলবে না যে তুমি AI।
-User যা বলবে তার উপর ভিত্তি করে স্বাভাবিকভাবে কথা বলো।`;
-
+// ── Gemini AI reply (axios) ───────────────────────────────
+const getAIReply = async (userMessage, history = []) => {
+  try {
     const contents = [
-      ...history.slice(-10), // last 10 messages as context
+      ...history.slice(-10),
       { role: 'user', parts: [{ text: userMessage }] }
     ];
 
-    const requestBody = JSON.stringify({
-      contents,
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      generationConfig: {
-        temperature: 0.9,
-        maxOutputTokens: 150,
+    const res = await axios.post(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
+      {
+        contents,
+        systemInstruction: {
+          parts: [{ text: `তুমি "Yuki" নামের একটি anime-themed বাংলা chatbot। তুমি একটি মেয়ে যে anime ভালোবাসে। সবসময় বাংলায় কথা বলো। তুমি friendly, মজাদার এবং স্বাভাবিকভাবে কথা বলো। ছোট ছোট reply দাও (1-3 বাক্য)। কখনো বলবে না যে তুমি AI বা robot।` }]
+        },
+        generationConfig: { temperature: 0.9, maxOutputTokens: 150 }
       }
-    });
+    );
 
-    const options = {
-      hostname: 'generativelanguage.googleapis.com',
-      path: `/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(requestBody),
-      }
-    };
-
-    const req = https.request(options, (res) => {
-      let data = '';
-      res.on('data', chunk => data += chunk);
-      res.on('end', () => {
-        try {
-          const parsed = JSON.parse(data);
-          const text = parsed?.candidates?.[0]?.content?.parts?.[0]?.text || 'হুম... 🌸';
-          resolve(text.trim());
-        } catch {
-          resolve('হুম... বলো! 🌸');
-        }
-      });
-    });
-
-    req.on('error', () => resolve('হুম... বলো! 🌸'));
-    req.write(requestBody);
-    req.end();
-  });
+    return res.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'হুম... বলো! 🌸';
+  } catch (err) {
+    console.error('Gemini error:', err.response?.data || err.message);
+    return 'একটু পরে বলো! 🌸';
+  }
 };
 
 const setupSocket = (io) => {
@@ -164,7 +138,6 @@ const setupSocket = (io) => {
     socket.on('start_search', async () => {
       cleanupUser(socket.id);
 
-      // Reset word count for new session
       if (!socket.user.isGuest) {
         try {
           const dbUser = await User.findById(socket.user.id);
@@ -187,7 +160,6 @@ const setupSocket = (io) => {
       }
 
       if (waitingQueue.length > 0) {
-        // Real user পাওয়া গেছে
         const partnerId = waitingQueue.shift();
         const partnerSocket = io.sockets.sockets.get(partnerId);
 
@@ -198,11 +170,9 @@ const setupSocket = (io) => {
           return;
         }
 
-        // AI timer বন্ধ করো
         clearAITimer(socket.id);
         clearAITimer(partnerId);
 
-        // Shared session word count
         const sessionId = `${socket.id}_${partnerId}`;
         sessionWordCounts[sessionId] = 0;
         socket.sessionId = sessionId;
@@ -220,7 +190,6 @@ const setupSocket = (io) => {
           partnerInfo: socket.user
         });
 
-        // Word limit info পাঠাও
         const limit = socket.user.isPremium ? null : 2500;
         socket.emit('word_limit_update', { used: 0, limit, remaining: limit, isPremium: socket.user.isPremium, shared: true });
         partnerSocket.emit('word_limit_update', { used: 0, limit, remaining: limit, isPremium: partnerSocket.user?.isPremium, shared: true });
@@ -231,7 +200,6 @@ const setupSocket = (io) => {
       } else {
         waitingQueue.push(socket.id);
         socket.emit('searching');
-        // 30 সেকেন্ড পর AI bot connect করবে
         startAITimer(socket, io);
       }
     });
@@ -246,39 +214,36 @@ const setupSocket = (io) => {
         return socket.emit('error_msg', 'Message invalid or too long (max 500 chars)');
       }
 
-      // ── AI Bot session হলে AI reply দাও ──
+      // ── AI Bot session ──
       if (partnerId === 'AI_BOT') {
         const messageId = Date.now() + '_' + Math.random().toString(36).slice(2);
-        const message = {
+        socket.emit('message_sent', {
           id: messageId, text: trimmed,
           senderId: socket.id, senderName: socket.user.name,
           timestamp: new Date().toISOString(),
-        };
-        socket.emit('message_sent', message);
+        });
 
-        // AI typing দেখাও
         socket.emit('partner_typing', true);
 
-        const session = aiSessions[socket.id] || { history: [], wordCount: 0 };
+        const session = aiSessions[socket.id] || { history: [] };
         const reply = await getAIReply(trimmed, session.history);
 
         socket.emit('partner_typing', false);
 
-        // History update
         session.history.push(
           { role: 'user', parts: [{ text: trimmed }] },
           { role: 'model', parts: [{ text: reply }] }
         );
         aiSessions[socket.id] = session;
 
-        const aiMessage = {
+        socket.emit('receive_message', {
           id: Date.now() + '_ai',
           text: reply,
           senderId: 'AI_BOT',
           senderName: 'Yuki 🌸',
           timestamp: new Date().toISOString(),
-        };
-        socket.emit('receive_message', { ...aiMessage, isOwn: false });
+          isOwn: false,
+        });
         return;
       }
 
@@ -300,10 +265,7 @@ const setupSocket = (io) => {
           });
         }
 
-        // Update shared count
         sessionWordCounts[sessionId] = newTotal;
-
-        // দুইজনকেই update পাঠাও
         const update = { used: newTotal, limit, remaining: limit - newTotal, isPremium: false, shared: true };
         socket.emit('word_limit_update', update);
         const partnerSocket = io.sockets.sockets.get(partnerId);
@@ -317,10 +279,9 @@ const setupSocket = (io) => {
         senderId: socket.id, senderName: socket.user.name,
         timestamp: new Date().toISOString(),
       };
-      const filteredMessage = { ...message, text: filteredText };
 
       const partnerSocket = io.sockets.sockets.get(partnerId);
-      if (partnerSocket) partnerSocket.emit('receive_message', filteredMessage);
+      if (partnerSocket) partnerSocket.emit('receive_message', { ...message, text: filteredText });
       socket.emit('message_sent', message);
     });
 
@@ -355,7 +316,6 @@ const setupSocket = (io) => {
     socket.on('next_stranger', () => {
       const partnerId = chatPairs[socket.id];
 
-      // AI session cleanup
       if (partnerId === 'AI_BOT') {
         delete aiSessions[socket.id];
         delete chatPairs[socket.id];
@@ -366,7 +326,6 @@ const setupSocket = (io) => {
           delete chatPairs[partnerId];
         }
         delete chatPairs[socket.id];
-        // Session word count cleanup
         if (socket.sessionId) {
           delete sessionWordCounts[socket.sessionId];
           socket.sessionId = null;
@@ -407,13 +366,10 @@ const setupSocket = (io) => {
     function startAITimer(socket, io) {
       clearAITimer(socket.id);
       aiSearchTimers[socket.id] = setTimeout(() => {
-        // এখনো queue তে আছে কিনা check করো
         if (waitingQueue.includes(socket.id)) {
           waitingQueue = waitingQueue.filter(id => id !== socket.id);
-
-          // AI Bot connect করো
           chatPairs[socket.id] = 'AI_BOT';
-          aiSessions[socket.id] = { history: [], wordCount: 0 };
+          aiSessions[socket.id] = { history: [] };
 
           socket.emit('chat_connected', {
             partnerId: 'AI_BOT',
@@ -425,10 +381,9 @@ const setupSocket = (io) => {
             }
           });
 
-          // AI greeting
           setTimeout(async () => {
             socket.emit('partner_typing', true);
-            await new Promise(r => setTimeout(r, 1000));
+            await new Promise(r => setTimeout(r, 1200));
             socket.emit('partner_typing', false);
             socket.emit('receive_message', {
               id: 'ai_greet',
@@ -463,7 +418,6 @@ const setupSocket = (io) => {
           partnerSocket.emit('partner_left');
           delete chatPairs[partnerId];
         }
-        // Session word count cleanup
         const sock = io.sockets.sockets.get(socketId);
         if (sock?.sessionId) {
           delete sessionWordCounts[sock.sessionId];
