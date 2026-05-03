@@ -356,7 +356,7 @@ export default function ChatPage() {
           <h3 style={{ color: '#fbbf24', margin: 0 }}>Searching for a stranger...</h3>
           {searchTimer > 0 && (
             <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>
-              {searchTimer} সেকেন্ডে stranger না পেলে AI এর সাথে chat করো 🌸
+              {searchTimer} সেকেন্ডে stranger না পেলে Yuki এর সাথে chat করো 🌸
             </p>
           )}
           <button className="btn btn-outline btn-sm" onClick={handleStopChat} style={{ color: 'var(--red)', borderColor: 'rgba(239,68,68,0.4)' }}>✕ Cancel</button>
