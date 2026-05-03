@@ -326,7 +326,7 @@ const setupSocket = (io) => {
         });
 
         const limit = socket.user.isPremium ? null : 2500;
-        socket..emit('word_limit_update',      { used: 0, limit, remaining: limit, isPremium: socket.user.isPremium,        shared: true });
+        socket.emit('word_limit_update',      { used: 0, limit, remaining: limit, isPremium: socket.user.isPremium,        shared: true });
         partnerSocket.emit('word_limit_update', { used: 0, limit, remaining: limit, isPremium: partnerSocket.user?.isPremium, shared: true });
 
         if (!socket.user.isGuest) {
