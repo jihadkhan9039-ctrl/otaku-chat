@@ -60,23 +60,25 @@ router.post('/google', async (req, res) => {
   }
 });
 
-// ─── Google Redirect (App এর জন্য) ───────────────────────
+// ─── Google Redirect (App এর জন্য — browser এ open হবে) ──
+// GET /api/auth/google-redirect
 router.get('/google-redirect', (req, res) => {
   const source = req.query.source || 'web';
   const authUrl = client.generateAuthUrl({
     access_type: 'offline',
     scope: ['profile', 'email'],
     prompt: 'select_account',
-    state: source,
+    state: source, // 'app' or 'web' — callback এ ফিরে আসবে
   });
   res.redirect(authUrl);
 });
 
 // ─── Google OAuth Callback ────────────────────────────────
+// GET /api/auth/google-callback
 router.get('/google-callback', async (req, res) => {
   try {
     const { code, state } = req.query;
-    const source = state || 'web';
+    const source = state || 'web'; // 'app' or 'web'
 
     if (!code) {
       return res.redirect(`${process.env.FRONTEND_URL}/login?error=no_code`);
@@ -123,119 +125,8 @@ router.get('/google-callback', async (req, res) => {
     }));
 
     if (source === 'app') {
-      // ── Median App → HTML page দেখাবে ──
-      res.send(`<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login Successful</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background: #0a0a0f;
-      color: #fff;
-      font-family: sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      text-align: center;
-      padding: 20px;
-    }
-    .card {
-      background: rgba(124,58,237,0.1);
-      border: 1px solid rgba(124,58,237,0.3);
-      border-radius: 20px;
-      padding: 40px 30px;
-      max-width: 360px;
-      width: 100%;
-    }
-    .emoji { font-size: 60px; margin-bottom: 16px; }
-    h2 { color: #a78bfa; margin-bottom: 8px; font-size: 22px; }
-    p { color: #888; font-size: 14px; margin-bottom: 24px; }
-    .btn {
-      display: block;
-      width: 100%;
-      padding: 14px;
-      background: linear-gradient(135deg, #7c3aed, #a78bfa);
-      color: #fff;
-      border: none;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      text-decoration: none;
-      margin-bottom: 12px;
-    }
-    .btn-secondary {
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.15);
-    }
-  </style>
-  <script>
-    var TOKEN = '${token}';
-    var USER_DATA = '${userData}';
-    var APP_URL = 'https://otaku-chat.vercel.app/login?token=' + TOKEN + '&user=' + USER_DATA;
-
-    window.onload = function() {
-      // Median JS Bridge দিয়ে সরাসরি app এর page navigate করো
-      try {
-        if (window.median && window.median.window && window.median.window.location) {
-          window.median.window.location.replace(APP_URL);
-          return;
-        }
-      } catch(e) {}
-
-      // GoNative bridge
-      try {
-        if (window.gonative && window.gonative.window && window.gonative.window.location) {
-          window.gonative.window.location.replace(APP_URL);
-          return;
-        }
-      } catch(e) {}
-
-      // Median postMessage bridge
-      try {
-        window.parent.postMessage({ action: 'navigate', url: APP_URL }, '*');
-      } catch(e) {}
-
-      // 1 second পর automatically navigate
-      setTimeout(function() {
-        window.location.replace(APP_URL);
-      }, 1000);
-    };
-
-    function openApp() {
-      // Median JS bridge দিয়ে navigate
-      try {
-        if (window.median) {
-          window.median.window.location.replace(APP_URL);
-          return;
-        }
-        if (window.gonative) {
-          window.gonative.window.location.replace(APP_URL);
-          return;
-        }
-      } catch(e) {}
-      window.location.replace(APP_URL);
-    }
-  </script>
-</head>
-<body>
-  <div class="card">
-    <div class="emoji">✅</div>
-    <h2>Login Successful!</h2>
-    <p>Welcome back! Tap below to continue.</p>
-    <button class="btn" onclick="openApp()">
-      🚀 Open Otaku Chat App
-    </button>
-    <a class="btn btn-secondary" href="${APP_URL}">
-      🌐 Open in Browser
-    </a>
-  </div>
-</body>
-</html>`);
+      // ── Median App → deep link দিয়ে app এ ফিরবে ──
+      res.redirect(`otakuchat://login?token=${token}&user=${userData}`);
     } else {
       // ── Website → normal redirect ──
       res.redirect(`${process.env.FRONTEND_URL}/login?token=${token}&user=${userData}`);
