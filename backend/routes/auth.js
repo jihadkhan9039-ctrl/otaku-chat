@@ -126,7 +126,7 @@ router.get('/google-callback', async (req, res) => {
 
     if (source === 'app') {
       // ── Median App → deep link দিয়ে app এ ফিরবে ──
-      res.redirect(`otakuchat://login?token=${token}&user=${userData}`);
+      res.redirect(`https://otaku-chat.vercel.app/login?token=${token}&user=${userData}`);
     } else {
       // ── Website → normal redirect ──
       res.redirect(`${process.env.FRONTEND_URL}/login?token=${token}&user=${userData}`);
