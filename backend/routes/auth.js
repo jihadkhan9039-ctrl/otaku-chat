@@ -60,25 +60,23 @@ router.post('/google', async (req, res) => {
   }
 });
 
-// ─── Google Redirect (App এর জন্য — browser এ open হবে) ──
-// GET /api/auth/google-redirect
+// ─── Google Redirect (App এর জন্য) ───────────────────────
 router.get('/google-redirect', (req, res) => {
   const source = req.query.source || 'web';
   const authUrl = client.generateAuthUrl({
     access_type: 'offline',
     scope: ['profile', 'email'],
     prompt: 'select_account',
-    state: source, // 'app' or 'web' — callback এ ফিরে আসবে
+    state: source,
   });
   res.redirect(authUrl);
 });
 
 // ─── Google OAuth Callback ────────────────────────────────
-// GET /api/auth/google-callback
 router.get('/google-callback', async (req, res) => {
   try {
     const { code, state } = req.query;
-    const source = state || 'web'; // 'app' or 'web'
+    const source = state || 'web';
 
     if (!code) {
       return res.redirect(`${process.env.FRONTEND_URL}/login?error=no_code`);
@@ -125,8 +123,76 @@ router.get('/google-callback', async (req, res) => {
     }));
 
     if (source === 'app') {
-      // ── Median App → deep link দিয়ে app এ ফিরবে ──
-      res.redirect(`https://otaku-chat.vercel.app/login?token=${token}&user=${userData}`);
+      // ── Median App → HTML page দেখাবে ──
+      res.send(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login Successful</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0f;
+      color: #fff;
+      font-family: sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+      padding: 20px;
+    }
+    .card {
+      background: rgba(124,58,237,0.1);
+      border: 1px solid rgba(124,58,237,0.3);
+      border-radius: 20px;
+      padding: 40px 30px;
+      max-width: 360px;
+      width: 100%;
+    }
+    .emoji { font-size: 60px; margin-bottom: 16px; }
+    h2 { color: #a78bfa; margin-bottom: 8px; font-size: 22px; }
+    p { color: #888; font-size: 14px; margin-bottom: 24px; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #7c3aed, #a78bfa);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      margin-bottom: 12px;
+    }
+    .btn-secondary {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+  </style>
+  <script>
+    window.onload = function() {
+      window.location.href = 'otakuchat://login?token=${token}&user=${userData}';
+    };
+  </script>
+</head>
+<body>
+  <div class="card">
+    <div class="emoji">✅</div>
+    <h2>Login Successful!</h2>
+    <p>Welcome back! Open the Otaku Chat app to continue.</p>
+    <a class="btn" href="otakuchat://login?token=${token}&user=${userData}">
+      🚀 Open Otaku Chat App
+    </a>
+    <a class="btn btn-secondary" href="https://otaku-chat.vercel.app/login?token=${token}&user=${userData}">
+      🌐 Open in Browser
+    </a>
+  </div>
+</body>
+</html>`);
     } else {
       // ── Website → normal redirect ──
       res.redirect(`${process.env.FRONTEND_URL}/login?token=${token}&user=${userData}`);
