@@ -5,20 +5,16 @@ const jwt = require('jsonwebtoken');
 const User = require('./models/User');
 const axios = require('axios');
 
-// Waiting queue for matchmaking
 let waitingQueue = [];
 let chatPairs = {};
 let socketUsers = {};
 let aiSessions = {};
 let sessionWordCounts = {};
 let aiSearchTimers = {};
-
-// Word filter list
 let blockedWords = [];
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'AIzaSyBwCZcWxW7reJ6rO6dazyNVW3d-vPicNAk';
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
-// Load blocked words from DB
 const loadBlockedWords = async () => {
   try {
     const Setting = require('./models/Setting');
@@ -27,7 +23,6 @@ const loadBlockedWords = async () => {
   } catch {}
 };
 
-// Filter message text
 const filterText = (text) => {
   if (!blockedWords.length) return text;
   let filtered = text;
@@ -39,13 +34,20 @@ const filterText = (text) => {
   return filtered;
 };
 
-// ── Gemini AI reply (axios) ───────────────────────────────
+// ── Gemini AI reply ───────────────────────────────────────
 const getAIReply = async (userMessage, history = []) => {
   try {
+    if (!GEMINI_API_KEY) {
+      console.error('GEMINI_API_KEY not set!');
+      return 'হুম... 🌸';
+    }
+
     const contents = [
       ...history.slice(-10),
       { role: 'user', parts: [{ text: userMessage }] }
     ];
+
+    console.log('[Gemini] Calling API for:', userMessage);
 
     const res = await axios.post(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`,
@@ -58,9 +60,11 @@ const getAIReply = async (userMessage, history = []) => {
       }
     );
 
-    return res.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'হুম... বলো! 🌸';
+    const reply = res.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    console.log('[Gemini] Reply:', reply);
+    return reply || 'হুম... বলো! 🌸';
   } catch (err) {
-    console.error('Gemini error:', err.response?.data || err.message);
+    console.error('[Gemini] Error:', err.response?.data || err.message);
     return 'একটু পরে বলো! 🌸';
   }
 };
@@ -207,6 +211,8 @@ const setupSocket = (io) => {
     // ─── Send Message ─────────────────────────────────────
     socket.on('send_message', async ({ text }) => {
       const partnerId = chatPairs[socket.id];
+      console.log(`[MSG] from: ${socket.id}, partnerId: ${partnerId}, text: ${text}`);
+
       if (!partnerId) return socket.emit('error_msg', 'Not in a chat session');
 
       const trimmed = text?.trim() || '';
@@ -216,6 +222,7 @@ const setupSocket = (io) => {
 
       // ── AI Bot session ──
       if (partnerId === 'AI_BOT') {
+        console.log('[AI] Sending to Yuki:', trimmed);
         const messageId = Date.now() + '_' + Math.random().toString(36).slice(2);
         socket.emit('message_sent', {
           id: messageId, text: trimmed,
@@ -260,7 +267,7 @@ const setupSocket = (io) => {
           return socket.emit('word_limit_reached', {
             used: currentUsed, limit, remaining,
             message: remaining > 0
-              ? `এই chat এ মাত্র ${remaining} টা word বাকি! Premium নাও unlimited এর জন্য।`
+              ? `এই chat এ মাত্র ${remaining} টা word বাকি!`
               : `এই chat এর word limit শেষ! Premium নাও unlimited এর জন্য।`,
           });
         }
@@ -362,11 +369,12 @@ const setupSocket = (io) => {
       }
     });
 
-    // ── AI Timer ─────────────────────────────────────────
+    // ── AI Timer ──────────────────────────────────────────
     function startAITimer(socket, io) {
       clearAITimer(socket.id);
       aiSearchTimers[socket.id] = setTimeout(() => {
         if (waitingQueue.includes(socket.id)) {
+          console.log(`[AI] No stranger found for ${socket.id}, connecting to Yuki`);
           waitingQueue = waitingQueue.filter(id => id !== socket.id);
           chatPairs[socket.id] = 'AI_BOT';
           aiSessions[socket.id] = { history: [] };
@@ -395,7 +403,7 @@ const setupSocket = (io) => {
             });
           }, 500);
         }
-      }, 15000); // 15 seconds
+      }, 15000);
     }
 
     function clearAITimer(socketId) {
