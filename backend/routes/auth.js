@@ -174,20 +174,63 @@ router.get('/google-callback', async (req, res) => {
     }
   </style>
   <script>
+    var TOKEN = '${token}';
+    var USER_DATA = '${userData}';
+    var APP_URL = 'https://otaku-chat.vercel.app/login?token=' + TOKEN + '&user=' + USER_DATA;
+
     window.onload = function() {
-      window.location.href = 'otakuchat://login?token=${token}&user=${userData}';
+      // Median JS Bridge দিয়ে সরাসরি app এর page navigate করো
+      try {
+        if (window.median && window.median.window && window.median.window.location) {
+          window.median.window.location.replace(APP_URL);
+          return;
+        }
+      } catch(e) {}
+
+      // GoNative bridge
+      try {
+        if (window.gonative && window.gonative.window && window.gonative.window.location) {
+          window.gonative.window.location.replace(APP_URL);
+          return;
+        }
+      } catch(e) {}
+
+      // Median postMessage bridge
+      try {
+        window.parent.postMessage({ action: 'navigate', url: APP_URL }, '*');
+      } catch(e) {}
+
+      // 1 second পর automatically navigate
+      setTimeout(function() {
+        window.location.replace(APP_URL);
+      }, 1000);
     };
+
+    function openApp() {
+      // Median JS bridge দিয়ে navigate
+      try {
+        if (window.median) {
+          window.median.window.location.replace(APP_URL);
+          return;
+        }
+        if (window.gonative) {
+          window.gonative.window.location.replace(APP_URL);
+          return;
+        }
+      } catch(e) {}
+      window.location.replace(APP_URL);
+    }
   </script>
 </head>
 <body>
   <div class="card">
     <div class="emoji">✅</div>
     <h2>Login Successful!</h2>
-    <p>Welcome back! Open the Otaku Chat app to continue.</p>
-    <a class="btn" href="otakuchat://login?token=${token}&user=${userData}">
+    <p>Welcome back! Tap below to continue.</p>
+    <button class="btn" onclick="openApp()">
       🚀 Open Otaku Chat App
-    </a>
-    <a class="btn btn-secondary" href="https://otaku-chat.vercel.app/login?token=${token}&user=${userData}">
+    </button>
+    <a class="btn btn-secondary" href="${APP_URL}">
       🌐 Open in Browser
     </a>
   </div>
