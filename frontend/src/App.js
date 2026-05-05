@@ -47,7 +47,6 @@ function AppContent() {
           error: { iconTheme: { primary: '#ef4444', secondary: '#1a1a2e' } },
         }}
       />
-
       <Routes>
         {/* Public */}
         <Route path="/login" element={<LoginPage />} />
