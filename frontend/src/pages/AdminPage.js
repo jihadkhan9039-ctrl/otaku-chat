@@ -438,7 +438,8 @@ function QuizManagement() {
 // ── Daily Quiz Admin ─────────────────────────────────────
 function DailyQuizAdmin() {
   const [quizzes, setQuizzes] = useState([]);
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const bdDate = () => { const now = new Date(); const bd = new Date(now.getTime() + 6 * 60 * 60 * 1000); return bd.toISOString().split('T')[0]; };
+const [date, setDate] = useState(bdDate());
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ question: '', options: { A: '', B: '', C: '', D: '' }, correctAnswer: 'A', stoneReward: 3 });
   const [saving, setSaving] = useState(false);
