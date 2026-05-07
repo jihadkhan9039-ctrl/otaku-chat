@@ -37,7 +37,7 @@ app.use(express.urlencoded({ extended: true }));
 
 // Rate limiting
 const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
+  windowMs: 15 * 60 * 1000,
   max: 100,
   message: 'Too many requests, please slow down!'
 });
@@ -45,12 +45,12 @@ app.use('/api/', limiter);
 
 // Stricter limit for auth routes
 const authLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
+  windowMs: 60 * 60 * 1000,
   max: 200,
 });
 app.use('/api/auth/', authLimiter);
 
-// ─── Static Files (Uploaded avatars) ─────────────────────
+// ─── Static Files ─────────────────────────────────────────
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // ─── API Routes ───────────────────────────────────────────
@@ -58,6 +58,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/shop', require('./routes/shop'));
 app.use('/api/payment', require('./routes/payment'));
 app.use('/api/reports', require('./routes/report'));
+app.use('/api/quiz', require('./routes/quiz')); // ✅ Quiz routes
 app.use('/api/admin', require('./routes/admin'));
 
 // Health check
@@ -74,17 +75,13 @@ const connectDB = async () => {
   try {
     await mongoose.connect(process.env.MONGODB_URI);
     console.log('✅ MongoDB connected');
-    
-    // Seed default premium plans if none exist
     await seedDefaultData();
-    
   } catch (err) {
     console.error('❌ MongoDB connection error:', err);
     process.exit(1);
   }
 };
 
-// Seed default data on first run
 const seedDefaultData = async () => {
   const PremiumPlan = require('./models/PremiumPlan');
   const count = await PremiumPlan.countDocuments();
@@ -103,7 +100,7 @@ connectDB().then(() => {
   server.listen(PORT, () => {
     console.log(`🚀 Otaku Chat server running on port ${PORT}`);
     console.log(`📡 Socket.IO ready`);
-    console.log(`🔑 Admin login: ${process.env.ADMIN_USERNAME} / ${process.env.ADMIN_PASSWORD}`);
+    console.log(`🔑 Admin: ${process.env.ADMIN_USERNAME}`);
   });
 });
 
