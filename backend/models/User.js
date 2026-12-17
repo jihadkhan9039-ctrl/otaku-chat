@@ -42,6 +42,7 @@ const userSchema = new mongoose.Schema({
   // Status
   isBanned: { type: Boolean, default: false },
   banReason: { type: String, default: '' },
+  banExpiresAt: { type: Date, default: null }, // temp-ban expiry (null = permanent)
   isOnline: { type: Boolean, default: false },
 
   // Stats

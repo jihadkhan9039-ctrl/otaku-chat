@@ -110,7 +110,7 @@ router.put('/users/:id', adminProtect, async (req, res) => {
       if (isPremium && premiumDays) { const e = new Date(); e.setDate(e.getDate() + parseInt(premiumDays)); user.premiumExpiresAt = e; }
       if (!isPremium) user.premiumExpiresAt = null;
     }
-    if (isBanned !== undefined) { user.isBanned = isBanned; user.banReason = isBanned ? (banReason || 'Banned by admin') : ''; }
+    if (isBanned !== undefined) { user.isBanned = isBanned; user.banReason = isBanned ? (banReason || 'Banned by admin') : ''; user.banExpiresAt = null; }
     await user.save();
     res.json({ message: 'User updated', user });
   } catch (err) { res.status(500).json({ message: 'Failed to update user' }); }

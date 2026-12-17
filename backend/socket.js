@@ -174,7 +174,10 @@ const setupSocket = (io) => {
       const partnerId = chatPairs[socket.id];
       if (!partnerId) return socket.emit('error_msg', 'Not in a chat session');
 
-      const trimmed = text?.trim() || '';
+      if (typeof text !== 'string') {
+        return socket.emit('error_msg', 'Invalid message');
+      }
+      const trimmed = text.trim();
       if (!trimmed || trimmed.length > 500) {
         return socket.emit('error_msg', 'Message invalid or too long (max 500 chars)');
       }
@@ -229,7 +232,10 @@ const setupSocket = (io) => {
         });
       }
 
-      if (!audioData || audioData.length > 1400000) {
+      if (typeof audioData !== 'string' || !audioData.startsWith('data:audio/')) {
+        return socket.emit('error_msg', 'Invalid voice message');
+      }
+      if (audioData.length > 1400000) {
         return socket.emit('error_msg', 'Voice message too large (max ~1MB)');
       }
 
