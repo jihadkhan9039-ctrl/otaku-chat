@@ -128,7 +128,7 @@ function DailyQuiz({ token }) {
                   if (isCorrect) { bg = 'rgba(16,185,129,0.15)'; border = '1px solid rgba(16,185,129,0.4)'; color = '#10b981'; }
                   else if (isWrong) { bg = 'rgba(239,68,68,0.12)'; border = '1px solid rgba(239,68,68,0.3)'; color = '#ef4444'; }
                 } else if (isSelected) {
-                  bg = 'rgba(124,58,237,0.2)'; border = '1px solid var(--purple-light)'; color = 'var(--purple-light)';
+                  bg = 'rgba(56,189,248,0.2)'; border = '1px solid var(--purple-light)'; color = 'var(--purple-light)';
                 }
 
                 return (
@@ -284,7 +284,7 @@ function QuizZone({ token, user }) {
 
         {/* Big countdown timer */}
         <div style={{
-          background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.3)',
+          background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)',
           borderRadius: 16, padding: '16px 24px', marginBottom: 16, display: 'inline-block',
         }}>
           <CountdownTimer
@@ -389,7 +389,7 @@ function QuizZone({ token, user }) {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {['A', 'B', 'C', 'D'].map(opt => (
                   <button key={opt} onClick={() => setAnswers(prev => ({ ...prev, [q._id]: opt }))} style={{
-                    background: answers[q._id] === opt ? 'rgba(124,58,237,0.25)' : 'rgba(255,255,255,0.04)',
+                    background: answers[q._id] === opt ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.04)',
                     border: answers[q._id] === opt ? '1px solid var(--purple-light)' : '1px solid var(--border)',
                     color: answers[q._id] === opt ? 'var(--purple-light)' : 'var(--text)',
                     padding: '9px 12px', borderRadius: 8, textAlign: 'left', cursor: 'pointer',
@@ -417,7 +417,7 @@ function QuizZone({ token, user }) {
       <div style={{ textAlign: 'center', padding: 30 }}>
         <div style={{ fontSize: 60, marginBottom: 12 }}>🎉</div>
         <h3 style={{ color: 'var(--purple-glow)', marginBottom: 8 }}>জমা দেওয়া হয়েছে!</h3>
-        <div style={{ background: 'rgba(124,58,237,0.1)', border: '1px solid rgba(124,58,237,0.3)', borderRadius: 12, padding: 16, marginBottom: 16 }}>
+        <div style={{ background: 'rgba(56,189,248,0.1)', border: '1px solid rgba(56,189,248,0.3)', borderRadius: 12, padding: 16, marginBottom: 16 }}>
           <p style={{ fontSize: 28, fontWeight: 900, color: 'var(--purple-glow)', margin: 0 }}>{result?.score}/{result?.total}</p>
           <p style={{ color: 'var(--text-muted)', fontSize: 13, marginTop: 4 }}>সঠিক উত্তর</p>
         </div>

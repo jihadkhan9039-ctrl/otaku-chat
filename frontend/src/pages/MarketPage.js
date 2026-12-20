@@ -122,7 +122,7 @@ export default function MarketPage() {
         {premiumPlans.map(plan => (
           <div key={plan.type} className="card" style={{
             border: plan.popular ? '1px solid var(--border-glow)' : '1px solid var(--border)',
-            boxShadow: plan.popular ? '0 0 20px rgba(124,58,237,0.12)' : 'none',
+            boxShadow: plan.popular ? '0 0 20px rgba(56,189,248,0.12)' : 'none',
             padding: '16px 18px',
             position: 'relative',
           }}>
@@ -197,7 +197,7 @@ export default function MarketPage() {
       </div>
 
       {/* Daily reminder */}
-      <div className="card" style={{ background: 'rgba(124,58,237,0.05)', marginBottom: 20, padding: '14px 16px' }}>
+      <div className="card" style={{ background: 'rgba(56,189,248,0.05)', marginBottom: 20, padding: '14px 16px' }}>
         <p style={{ color: 'var(--text-dim)', fontSize: 13 }}>
           💡 <strong style={{ color: 'var(--purple-light)' }}>Free tip:</strong> Daily claim করো <strong style={{ color: 'var(--neon)' }}>+3 Magical Stones</strong> free!
         </p>
@@ -260,7 +260,7 @@ export default function MarketPage() {
             </h3>
 
             {/* Order info */}
-            <div style={{ background: 'rgba(124,58,237,0.08)', borderRadius: 12, border: '1px solid var(--border)', padding: 14, marginBottom: 14 }}>
+            <div style={{ background: 'rgba(56,189,248,0.08)', borderRadius: 12, border: '1px solid var(--border)', padding: 14, marginBottom: 14 }}>
               <p style={{ fontWeight: 700, fontSize: 12, marginBottom: 4 }}>📦 Order: {selectedPlan.label}</p>
               <p style={{ color: 'var(--purple-glow)', fontWeight: 900, fontSize: 20, marginBottom: 10 }}>৳{selectedPlan.taka}</p>
               <div style={{ fontSize: 13, color: 'var(--text-dim)', lineHeight: 1.8 }}>

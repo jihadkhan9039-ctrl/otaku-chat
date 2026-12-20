@@ -123,7 +123,7 @@ export default function LoginPage() {
   return (
     <div style={{
       minHeight: '100vh',
-      background: 'var(--black)',
+      background: 'var(--bg-gradient)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -134,14 +134,14 @@ export default function LoginPage() {
       {/* Background */}
       <div style={{
         position: 'absolute', inset: 0, zIndex: 0,
-        background: 'radial-gradient(ellipse at 20% 50%, rgba(124,58,237,0.15) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(232,121,249,0.1) 0%, transparent 60%)',
+        background: 'radial-gradient(ellipse at 20% 50%, rgba(56,189,248,0.15) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(125,211,252,0.1) 0%, transparent 60%)',
       }} />
       {[...Array(5)].map((_, i) => (
         <div key={i} style={{
           position: 'absolute',
           width: 200 + i * 100, height: 200 + i * 100,
           borderRadius: '50%',
-          border: '1px solid rgba(124,58,237,0.05)',
+          border: '1px solid rgba(56,189,248,0.05)',
           top: '50%', left: '50%',
           transform: 'translate(-50%, -50%)',
           zIndex: 0,
@@ -156,7 +156,7 @@ export default function LoginPage() {
         padding: 48,
         width: '100%',
         maxWidth: 440,
-        boxShadow: '0 0 60px rgba(124,58,237,0.2)',
+        boxShadow: '0 0 60px rgba(56,189,248,0.2)',
         animation: 'fadeIn 0.4s ease',
       }}>
         {/* Logo */}

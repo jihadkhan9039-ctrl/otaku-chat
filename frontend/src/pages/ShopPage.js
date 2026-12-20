@@ -10,7 +10,7 @@ import { resolveMediaUrl } from '../utils/media';
 const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 const CATEGORIES = ['all', 'anime', 'cool', 'vip', 'rare', 'premium', 'general'];
 
-const FALLBACK_IMG = 'https://via.placeholder.com/150/1a1a2e/a855f7?text=Avatar';
+const FALLBACK_IMG = 'https://via.placeholder.com/150/0a1a30/38bdf8?text=Avatar';
 
 export default function ShopPage() {
   const { user, refreshUser } = useAuth();
@@ -228,7 +228,7 @@ export default function ShopPage() {
                   {item.category === 'rare' && (
                     <div style={{
                       position: 'absolute', top: 8, left: 8,
-                      background: 'linear-gradient(135deg, #7c3aed, #e879f9)',
+                      background: 'linear-gradient(135deg, #0284c7, #7dd3fc)',
                       color: 'white', fontSize: 10, fontWeight: 700,
                       padding: '3px 8px', borderRadius: 100,
                     }}>✦ RARE</div>

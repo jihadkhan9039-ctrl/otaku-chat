@@ -18,9 +18,9 @@ const DefaultAvatar = ({ name, size = 42 }) => (
     width: size, height: size, minWidth: size,
     fontSize: size * 0.38, fontWeight: 'bold',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
-    background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+    background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
     color: '#fff', borderRadius: '50%', flexShrink: 0,
-    border: '2px solid rgba(168,85,247,0.5)',
+    border: '2px solid rgba(125,211,252,0.5)',
   }}>
     {name?.[0]?.toUpperCase() || '?'}
   </div>
@@ -84,13 +84,13 @@ const VoiceMessage = ({ audioData, duration, isOwn }) => {
     <div style={{
       display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
       borderRadius: isOwn ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-      background: isOwn ? 'linear-gradient(135deg, #7c3aed, #a855f7)' : 'rgba(255,255,255,0.06)',
-      border: isOwn ? 'none' : '1px solid rgba(255,255,255,0.1)',
+      background: isOwn ? 'linear-gradient(135deg, #0284c7, #38bdf8)' : 'rgba(125, 211, 252, 0.10)',
+      border: isOwn ? 'none' : '1px solid rgba(125, 211, 252, 0.16)',
       minWidth: 210, maxWidth: 280,
     }}>
       <button onClick={togglePlay} style={{
         width: 38, height: 38, borderRadius: '50%', flexShrink: 0, border: 'none',
-        background: isOwn ? 'rgba(255,255,255,0.25)' : 'rgba(124,58,237,0.35)',
+        background: isOwn ? 'rgba(255,255,255,0.25)' : 'rgba(56,189,248,0.35)',
         color: '#fff', cursor: 'pointer', fontSize: 16,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
@@ -100,7 +100,7 @@ const VoiceMessage = ({ audioData, duration, isOwn }) => {
         <div style={{ height: 5, borderRadius: 4, background: 'rgba(255,255,255,0.15)', overflow: 'hidden' }}>
           <div style={{
             height: '100%', borderRadius: 4,
-            background: isOwn ? 'rgba(255,255,255,0.9)' : '#a855f7',
+            background: isOwn ? 'rgba(255,255,255,0.9)' : '#38bdf8',
             width: `${progress}%`, transition: 'width 0.1s linear',
           }} />
         </div>
@@ -117,11 +117,11 @@ const VoiceMessage = ({ audioData, duration, isOwn }) => {
 const LoginRequired = ({ onGuest, guestLoading }) => (
   <div style={{
     height: '100dvh', display: 'flex', flexDirection: 'column',
-    background: '#000', alignItems: 'center', justifyContent: 'center',
+    background: 'var(--bg-gradient)', alignItems: 'center', justifyContent: 'center',
     padding: 24, textAlign: 'center', gap: 14,
   }}>
     <div style={{ fontSize: 64 }}>🔐</div>
-    <h2 style={{ color: '#a855f7', fontSize: 22, margin: 0 }}>Login Required</h2>
+    <h2 style={{ color: '#38bdf8', fontSize: 22, margin: 0 }}>Login Required</h2>
     <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 14, maxWidth: 280, margin: 0 }}>
       Chat করতে হলে login করতে হবে।
     </p>
@@ -148,8 +148,8 @@ const LoginRequired = ({ onGuest, guestLoading }) => (
         disabled={guestLoading}
         style={{
           width: '100%', padding: '13px 20px', borderRadius: 14,
-          background: 'rgba(124,58,237,0.15)',
-          border: '1px solid rgba(124,58,237,0.4)', color: '#a855f7',
+          background: 'rgba(56,189,248,0.15)',
+          border: '1px solid rgba(56,189,248,0.4)', color: '#38bdf8',
           fontSize: 14, fontWeight: 700, cursor: guestLoading ? 'not-allowed' : 'pointer',
           opacity: guestLoading ? 0.6 : 1,
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
@@ -355,7 +355,7 @@ export default function ChatPage() {
 
   // Progress bar color: green → yellow → red
   const barColor = limitPercent < 60
-    ? '#a855f7'
+    ? '#38bdf8'
     : limitPercent < 85
     ? '#fbbf24'
     : '#ef4444';
@@ -520,10 +520,10 @@ export default function ChatPage() {
     return (
       <div style={{
         height: '100dvh', display: 'flex', flexDirection: 'column',
-        background: '#000', alignItems: 'center', justifyContent: 'center', gap: 16,
+        background: 'var(--bg-gradient)', alignItems: 'center', justifyContent: 'center', gap: 16,
       }}>
         <div style={{ fontSize: 64 }}>💬</div>
-        <h2 style={{ color: '#a855f7', margin: 0 }}>Random Chat</h2>
+        <h2 style={{ color: '#38bdf8', margin: 0 }}>Random Chat</h2>
         {onlineCount > 0 && (
           <span style={{
             background: 'rgba(16,185,129,0.15)', color: '#10b981',
@@ -535,9 +535,9 @@ export default function ChatPage() {
           onClick={handleStartSearch}
           style={{
             padding: '14px 36px', borderRadius: 14,
-            background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+            background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
             border: 'none', color: '#fff', fontSize: 16, fontWeight: 700,
-            cursor: 'pointer', boxShadow: '0 0 24px rgba(124,58,237,0.5)',
+            cursor: 'pointer', boxShadow: '0 0 24px rgba(56,189,248,0.5)',
           }}>
           🔍 Start Chat
         </button>
@@ -553,13 +553,13 @@ export default function ChatPage() {
       <div style={{
         height: '100dvh', display: 'flex', flexDirection: 'column',
         alignItems: 'center', justifyContent: 'center',
-        background: '#000', gap: 20,
+        background: 'var(--bg-gradient)', gap: 20,
       }}>
         {/* Spinner */}
         <div style={{
           width: 52, height: 52, borderRadius: '50%',
-          border: '3px solid rgba(124,58,237,0.2)',
-          borderTop: '3px solid #a855f7',
+          border: '3px solid rgba(56,189,248,0.2)',
+          borderTop: '3px solid #38bdf8',
           animation: 'spin 0.9s linear infinite',
         }} />
         <h3 style={{ color: '#fbbf24', margin: 0, fontSize: 18 }}>Searching for a stranger...</h3>
@@ -588,7 +588,7 @@ export default function ChatPage() {
       height: '100dvh',          /* dvh = dynamic viewport height — mobile browser bar বাদ দিয়ে */
       display: 'flex',
       flexDirection: 'column',
-      background: '#000',
+      background: 'var(--bg-gradient)',
       overflow: 'hidden',        /* outer scroll বন্ধ */
       position: 'fixed',         /* mobile bounce scroll বন্ধ */
       inset: 0,                  /* top/right/bottom/left: 0 */
@@ -597,8 +597,10 @@ export default function ChatPage() {
       {/* ══ NAVBAR ══════════════════════════════════════════ */}
       {/* position: sticky + top:0 + zIndex → সবসময় উপরে দেখাবে */}
       <div style={{
-        background: '#0d0d18',
-        borderBottom: '1px solid rgba(255,255,255,0.07)',
+        background: 'rgba(7, 20, 38, 0.86)',
+        backdropFilter: 'blur(20px) saturate(140%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(140%)',
+        borderBottom: '1px solid rgba(125, 211, 252, 0.16)',
         flexShrink: 0,
         position: 'sticky',
         top: 0,
@@ -618,7 +620,7 @@ export default function ChatPage() {
             onClick={() => { handleStopChat(); navigate('/'); }}
             style={{
               background: 'none', border: 'none',
-              color: '#a855f7', fontSize: 22,
+              color: '#38bdf8', fontSize: 22,
               cursor: 'pointer', flexShrink: 0,
               padding: '2px 6px',
               lineHeight: 1,
@@ -633,7 +635,7 @@ export default function ChatPage() {
                 style={{
                   width: 44, height: 44, borderRadius: '50%',
                   objectFit: 'cover', flexShrink: 0,
-                  border: '2px solid rgba(168,85,247,0.6)',
+                  border: '2px solid rgba(125,211,252,0.6)',
                 }}
               />
             : <DefaultAvatar name={partnerInfo?.name || 'S'} size={44} />
@@ -685,11 +687,11 @@ export default function ChatPage() {
             onClick={status === 'connected' ? handleNextStranger : handleStartSearch}
             style={{
               padding: '8px 14px', borderRadius: 10, flexShrink: 0,
-              background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+              background: 'linear-gradient(135deg, #0284c7, #38bdf8)',
               border: 'none', color: '#fff',
               fontSize: 13, fontWeight: 700, cursor: 'pointer',
               display: 'flex', alignItems: 'center', gap: 6,
-              boxShadow: '0 0 16px rgba(124,58,237,0.4)',
+              boxShadow: '0 0 16px rgba(56,189,248,0.4)',
               whiteSpace: 'nowrap',
             }}>
             ⏭ {status === 'connected' ? 'Next' : 'New'}
@@ -753,9 +755,9 @@ export default function ChatPage() {
                 disabled={boostLoading}
                 style={{
                   padding: '5px 12px', borderRadius: 20, flexShrink: 0,
-                  background: boostLoading ? 'rgba(124,58,237,0.1)' : 'rgba(124,58,237,0.2)',
-                  border: '1px solid rgba(124,58,237,0.5)',
-                  color: '#a855f7', fontSize: 12, fontWeight: 700,
+                  background: boostLoading ? 'rgba(56,189,248,0.1)' : 'rgba(56,189,248,0.2)',
+                  border: '1px solid rgba(56,189,248,0.5)',
+                  color: '#38bdf8', fontSize: 12, fontWeight: 700,
                   cursor: boostLoading ? 'not-allowed' : 'pointer',
                   opacity: boostLoading ? 0.6 : 1,
                   whiteSpace: 'nowrap',
@@ -784,11 +786,11 @@ export default function ChatPage() {
           if (msg.type === 'system') return (
             <div key={i} style={{ textAlign: 'center', padding: '4px 0' }}>
               <span style={{
-                background: 'rgba(124,58,237,0.1)',
+                background: 'rgba(56,189,248,0.1)',
                 color: 'rgba(255,255,255,0.45)',
                 fontSize: 12, padding: '6px 18px',
                 borderRadius: 100,
-                border: '1px solid rgba(124,58,237,0.2)',
+                border: '1px solid rgba(56,189,248,0.2)',
                 display: 'inline-block',
               }}>{msg.text}</span>
             </div>
@@ -810,12 +812,12 @@ export default function ChatPage() {
                 maxWidth: '75%', padding: '10px 14px',
                 borderRadius: msg.isOwn ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
                 background: msg.isOwn
-                  ? 'linear-gradient(135deg, #7c3aed, #a855f7)'
-                  : 'rgba(255,255,255,0.06)',
+                  ? 'linear-gradient(135deg, #0284c7, #38bdf8)'
+                  : 'rgba(125, 211, 252, 0.10)',
                 color: '#fff', fontSize: 14, lineHeight: 1.5,
                 wordBreak: 'break-word',
-                border: msg.isOwn ? 'none' : '1px solid rgba(255,255,255,0.08)',
-                boxShadow: msg.isOwn ? '0 0 16px rgba(124,58,237,0.35)' : 'none',
+                border: msg.isOwn ? 'none' : '1px solid rgba(125, 211, 252, 0.16)',
+                boxShadow: msg.isOwn ? '0 0 16px rgba(56,189,248,0.35)' : 'none',
               }}>
                 {msg.text}
                 <div style={{
@@ -837,8 +839,8 @@ export default function ChatPage() {
             <div style={{
               padding: '10px 16px',
               borderRadius: '18px 18px 18px 4px',
-              background: 'rgba(255,255,255,0.06)',
-              border: '1px solid rgba(255,255,255,0.08)',
+              background: 'rgba(125, 211, 252, 0.10)',
+              border: '1px solid rgba(125, 211, 252, 0.16)',
             }}>
               <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                 {[0, 0.2, 0.4].map((delay, idx) => (
@@ -860,8 +862,10 @@ export default function ChatPage() {
       <div style={{
         padding: '10px 12px',
         paddingBottom: 'max(10px, env(safe-area-inset-bottom))', /* iPhone notch safe area */
-        background: '#0d0d18',
-        borderTop: '1px solid rgba(255,255,255,0.07)',
+        background: 'rgba(7, 20, 38, 0.9)',
+        backdropFilter: 'blur(20px) saturate(140%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(140%)',
+        borderTop: '1px solid rgba(125, 211, 252, 0.16)',
         display: 'flex', gap: 8, alignItems: 'center',
         flexShrink: 0, position: 'relative',
       }}>
@@ -894,14 +898,14 @@ export default function ChatPage() {
               background: isRecording
                 ? 'rgba(239,68,68,0.3)'
                 : user?.isPremium
-                  ? 'rgba(124,58,237,0.2)'
+                  ? 'rgba(56,189,248,0.2)'
                   : 'rgba(255,255,255,0.04)',
               border: isRecording
                 ? '2px solid #ef4444'
                 : '1px solid rgba(255,255,255,0.1)',
               color: isRecording
                 ? '#ef4444'
-                : user?.isPremium ? '#a855f7' : 'rgba(255,255,255,0.3)',
+                : user?.isPremium ? '#38bdf8' : 'rgba(255,255,255,0.3)',
               cursor: 'pointer', fontSize: 20,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               userSelect: 'none', WebkitUserSelect: 'none',
@@ -925,14 +929,14 @@ export default function ChatPage() {
           style={{
             flex: 1, height: 44, borderRadius: 12,
             padding: '0 14px', fontSize: 14,
-            background: 'rgba(255,255,255,0.06)',
-            border: '1px solid rgba(255,255,255,0.1)',
+            background: 'rgba(125, 211, 252, 0.07)',
+            border: '1px solid rgba(125, 211, 252, 0.18)',
             color: '#fff', outline: 'none',
             opacity: status === 'connected' ? 1 : 0.5,
             transition: 'border-color 0.2s',
           }}
-          onFocus={e => e.target.style.borderColor = 'rgba(124,58,237,0.6)'}
-          onBlur={e  => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
+          onFocus={e => { e.target.style.borderColor = 'rgba(125,211,252,0.7)'; e.target.style.boxShadow = '0 0 0 3px rgba(56,189,248,0.18)'; }}
+          onBlur={e  => { e.target.style.borderColor = 'rgba(125,211,252,0.18)'; e.target.style.boxShadow = 'none'; }}
         />
 
         {/* Send button */}
@@ -942,14 +946,14 @@ export default function ChatPage() {
           style={{
             height: 44, padding: '0 18px', borderRadius: 12, flexShrink: 0,
             background: status === 'connected' && inputText.trim() && !isRecording
-              ? 'linear-gradient(135deg, #7c3aed, #a855f7)'
+              ? 'linear-gradient(135deg, #0284c7, #38bdf8)'
               : 'rgba(255,255,255,0.05)',
-            border: '1px solid rgba(124,58,237,0.3)',
+            border: '1px solid rgba(56,189,248,0.3)',
             color: '#fff', fontSize: 14, fontWeight: 700,
             cursor: status === 'connected' && inputText.trim() ? 'pointer' : 'not-allowed',
             transition: 'all 0.2s',
             boxShadow: status === 'connected' && inputText.trim()
-              ? '0 0 14px rgba(124,58,237,0.4)' : 'none',
+              ? '0 0 14px rgba(56,189,248,0.4)' : 'none',
           }}>
           Send ➤
         </button>
@@ -964,8 +968,8 @@ export default function ChatPage() {
           />
           <div style={{
             position: 'absolute', right: 12, top: 64,
-            background: 'rgba(13,13,24,0.98)',
-            border: '1px solid rgba(124,58,237,0.4)',
+            background: 'rgba(8,22,42,0.98)',
+            border: '1px solid rgba(56,189,248,0.4)',
             borderRadius: 12, minWidth: 160, padding: 6,
             boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
             zIndex: 200, backdropFilter: 'blur(20px)',
@@ -1011,10 +1015,10 @@ export default function ChatPage() {
           <div
             style={{
               maxWidth: 380, width: '100%', padding: 28,
-              background: '#0d0d18',
-              border: '1px solid rgba(124,58,237,0.4)',
+              background: '#0a1a30',
+              border: '1px solid rgba(56,189,248,0.4)',
               borderRadius: 20,
-              boxShadow: '0 0 40px rgba(124,58,237,0.2)',
+              boxShadow: '0 0 40px rgba(56,189,248,0.2)',
             }}
             onClick={e => e.stopPropagation()}>
             <h3 style={{ marginBottom: 16, color: '#ef4444', fontSize: 16, margin: '0 0 16px' }}>
@@ -1084,7 +1088,7 @@ export default function ChatPage() {
         /* Scrollbar styling */
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(124,58,237,0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.3); border-radius: 4px; }
       `}</style>
     </div>
   );

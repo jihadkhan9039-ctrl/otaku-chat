@@ -32,7 +32,7 @@ function AdminLogin({ onLogin }) {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--black)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-gradient)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <div className="card card-glow" style={{ maxWidth: 380, width: '100%', padding: 32, textAlign: 'center' }}>
         <div style={{ fontSize: 44, marginBottom: 10 }}>🔐</div>
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 20, marginBottom: 6, color: 'var(--purple-glow)' }}>ADMIN PANEL</h1>
@@ -707,7 +707,7 @@ function QuizZoneAdmin() {
                   {['inactive', 'scheduled', 'active', 'ended'].map(s => (
                     <button key={s} onClick={() => updateZoneStatus(zone, s)} style={{
                       fontSize: 11, padding: '4px 10px', borderRadius: 6, border: 'none', cursor: 'pointer',
-                      background: zone.status === s ? 'rgba(124,58,237,0.3)' : 'rgba(255,255,255,0.05)',
+                      background: zone.status === s ? 'rgba(56,189,248,0.3)' : 'rgba(255,255,255,0.05)',
                       color: zone.status === s ? 'var(--purple-light)' : 'var(--text-muted)',
                     }}>{s}</button>
                   ))}
@@ -795,19 +795,19 @@ export default function AdminPage() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--black)' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg-gradient)' }}>
       <div style={{ background: 'var(--dark2)', borderBottom: '1px solid var(--border)', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 100 }}>
         <div style={{ fontFamily: 'var(--font-display)', fontSize: 14, color: 'var(--purple-glow)', fontWeight: 900 }}>⛩️ OTAKU ADMIN</div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <a href="/" style={{ color: 'var(--text-muted)', fontSize: 12, textDecoration: 'none' }}>← Site</a>
-          <button onClick={() => setMenuOpen(!menuOpen)} style={{ background: 'rgba(124,58,237,0.15)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', cursor: 'pointer', padding: '6px 10px', fontSize: 16 }}>☰</button>
+          <button onClick={() => setMenuOpen(!menuOpen)} style={{ background: 'rgba(56,189,248,0.15)', border: '1px solid var(--border)', borderRadius: 8, color: 'var(--text)', cursor: 'pointer', padding: '6px 10px', fontSize: 16 }}>☰</button>
         </div>
       </div>
 
       {menuOpen && (
-        <div style={{ position: 'fixed', top: 58, left: 0, right: 0, zIndex: 200, background: 'rgba(13,13,24,0.98)', backdropFilter: 'blur(20px)', borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
+        <div style={{ position: 'fixed', top: 58, left: 0, right: 0, zIndex: 200, background: 'rgba(8,22,42,0.98)', backdropFilter: 'blur(20px)', borderBottom: '1px solid var(--border)', padding: '8px 0' }}>
           {tabs.map(tab => (
-            <button key={tab.id} onClick={() => { setActiveTab(tab.id); setMenuOpen(false); }} style={{ width: '100%', textAlign: 'left', padding: '12px 20px', background: activeTab === tab.id ? 'rgba(124,58,237,0.15)' : 'none', border: 'none', borderLeft: activeTab === tab.id ? '3px solid var(--purple-light)' : '3px solid transparent', color: activeTab === tab.id ? 'var(--purple-light)' : 'var(--text-dim)', cursor: 'pointer', fontSize: 14, fontFamily: 'var(--font-body)' }}>{tab.label}</button>
+            <button key={tab.id} onClick={() => { setActiveTab(tab.id); setMenuOpen(false); }} style={{ width: '100%', textAlign: 'left', padding: '12px 20px', background: activeTab === tab.id ? 'rgba(56,189,248,0.15)' : 'none', border: 'none', borderLeft: activeTab === tab.id ? '3px solid var(--purple-light)' : '3px solid transparent', color: activeTab === tab.id ? 'var(--purple-light)' : 'var(--text-dim)', cursor: 'pointer', fontSize: 14, fontFamily: 'var(--font-body)' }}>{tab.label}</button>
           ))}
           <button onClick={() => { localStorage.removeItem('otaku_admin_token'); setIsLoggedIn(false); }} style={{ width: '100%', textAlign: 'left', padding: '12px 20px', background: 'none', border: 'none', borderLeft: '3px solid transparent', color: 'var(--red)', cursor: 'pointer', fontSize: 14, fontFamily: 'var(--font-body)' }}>🚪 Logout</button>
         </div>

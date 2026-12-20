@@ -39,12 +39,13 @@ function AppContent() {
         position="top-right"
         toastOptions={{
           style: {
-            background: '#1a1a2e',
-            color: '#e2e8f0',
-            border: '1px solid rgba(124, 58, 237, 0.3)',
+            background: '#0a1a30',
+            color: '#e6f4ff',
+            border: '1px solid rgba(125, 211, 252, 0.35)',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.45), 0 0 18px rgba(56, 189, 248, 0.15)',
           },
-          success: { iconTheme: { primary: '#10b981', secondary: '#1a1a2e' } },
-          error: { iconTheme: { primary: '#ef4444', secondary: '#1a1a2e' } },
+          success: { iconTheme: { primary: '#38bdf8', secondary: '#0a1a30' } },
+          error: { iconTheme: { primary: '#ef4444', secondary: '#0a1a30' } },
         }}
       />
       <Routes>
