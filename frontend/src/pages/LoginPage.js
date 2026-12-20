@@ -22,6 +22,27 @@ const isWebView = () => {
   );
 };
 
+// URL parameter may be decoded already, or encoded once/twice.
+const parseUserParam = (raw) => {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {}
+  try {
+    return JSON.parse(decodeURIComponent(raw));
+  } catch {}
+  return null;
+};
+
+const ERROR_MESSAGES = {
+  banned: 'তোমার account ban করা হয়েছে। Admin এর সাথে যোগাযোগ করো।',
+  google_failed: 'Google login failed. Please try again.',
+  invalid_state: 'Login session expired. Please try again.',
+  no_email: 'Google account থেকে email পাওয়া যায়নি।',
+  server_error: 'Server error during login. Please try again.',
+  cancelled: 'Google login cancelled.',
+};
+
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -36,39 +57,35 @@ export default function LoginPage() {
     const error = params.get('error');
 
     if (error) {
-      toast.error('Google login failed. Please try again.');
+      toast.error(ERROR_MESSAGES[error] || 'Google login failed. Please try again.');
       return;
     }
 
     if (token && userData) {
-      try {
-        const user = JSON.parse(decodeURIComponent(userData));
+      const user = parseUserParam(userData);
+      if (user) {
         login(token, user);
         toast.success(`Welcome, ${user.name}! 🎌`);
-        navigate('/');
-      } catch (err) {
+        navigate('/', { replace: true });
+      } else {
         toast.error('Login failed. Please try again.');
       }
     }
-  }, [location]);
+  }, [location.search, login, navigate]);
 
   // ── Normal browser Google login (website) ────────────────
   const handleGoogleSuccess = async (tokenResponse) => {
     setLoading(true);
     try {
-      const userInfo = await axios.get(
-        `https://www.googleapis.com/oauth2/v3/userinfo`,
-        { headers: { Authorization: `Bearer ${tokenResponse.access_token}` } }
-      );
+      // Backend itself verifies the Google token server-side.
       const res = await axios.post(`${API}/auth/google`, {
         credential: tokenResponse.access_token,
-        userInfo: userInfo.data,
       });
       login(res.data.token, res.data.user);
       toast.success(`Welcome, ${res.data.user.name}! 🎌`);
-      navigate('/');
+      navigate('/', { replace: true });
     } catch (err) {
-      toast.error('Google login failed. Please try again.');
+      toast.error(err.response?.data?.message || 'Google login failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -94,8 +111,8 @@ export default function LoginPage() {
       login(res.data.token, res.data.user);
       toast.success('Joined as guest! 👻');
       navigate('/chat');
-    } catch {
-      toast.error('Failed to join as guest');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to join as guest');
     } finally {
       setLoading(false);
     }

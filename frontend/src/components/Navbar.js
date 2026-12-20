@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { resolveMediaUrl } from '../utils/media';
 
 const DefaultAvatar = ({ name, size = 34 }) => (
   <div
@@ -117,7 +118,7 @@ export default function Navbar() {
                 >
                   {user.customAvatarUrl || user.equippedAvatar?.imageUrl ? (
                     <img
-                      src={user.customAvatarUrl || user.equippedAvatar?.imageUrl}
+                      src={resolveMediaUrl(user.customAvatarUrl || user.equippedAvatar?.imageUrl)}
                       alt={user.name}
                       className={`avatar ${user.isPremium ? 'avatar-premium' : ''}`}
                       style={{ width: 34, height: 34 }}

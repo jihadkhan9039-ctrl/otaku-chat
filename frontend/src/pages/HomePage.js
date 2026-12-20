@@ -1,7 +1,7 @@
 // ================================
 // HOME PAGE - with Quiz Tab (Timer Fixed)
 // ================================
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
@@ -12,16 +12,30 @@ const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 // ── Countdown Timer ──────────────────────────────────────
 function CountdownTimer({ targetTime, onEnd, style }) {
   const [timeLeft, setTimeLeft] = useState('');
-  const [expired, setExpired] = useState(false);
+  const onEndRef = useRef(onEnd);
+  const firedRef = useRef(false);
 
   useEffect(() => {
-    if (!targetTime) return;
+    onEndRef.current = onEnd;
+  }, [onEnd]);
 
+  useEffect(() => {
+    firedRef.current = false;
+    if (!targetTime) {
+      setTimeLeft('');
+      return;
+    }
+
+    let timer;
     const calc = () => {
       const diff = new Date(targetTime) - new Date();
       if (diff <= 0) {
         setTimeLeft('00:00:00');
-        if (!expired) { setExpired(true); onEnd?.(); }
+        clearInterval(timer);
+        if (!firedRef.current) {
+          firedRef.current = true;
+          onEndRef.current?.();
+        }
         return;
       }
       const h = Math.floor(diff / 3600000);
@@ -31,8 +45,8 @@ function CountdownTimer({ targetTime, onEnd, style }) {
     };
 
     calc();
-    const t = setInterval(calc, 1000);
-    return () => clearInterval(t);
+    if (!firedRef.current) timer = setInterval(calc, 1000);
+    return () => clearInterval(timer);
   }, [targetTime]);
 
   return <span style={style}>{timeLeft || '...'}</span>;
@@ -46,9 +60,7 @@ function DailyQuiz({ token }) {
   const [results, setResults] = useState({});
   const [submitting, setSubmitting] = useState({});
 
-  useEffect(() => { loadQuizzes(); }, []);
-
-  const loadQuizzes = async () => {
+  const loadQuizzes = useCallback(async () => {
     setLoading(true);
     try {
       const res = await axios.get(`${API}/quiz/daily`, { headers: { Authorization: `Bearer ${token}` } });
@@ -56,7 +68,9 @@ function DailyQuiz({ token }) {
     } catch (err) {
       if (err.response?.status === 403) toast.error(err.response.data.message);
     } finally { setLoading(false); }
-  };
+  }, [token]);
+
+  useEffect(() => { loadQuizzes(); }, [loadQuizzes]);
 
   const submitAnswer = async (quizId) => {
     if (!answers[quizId]) return toast.error('একটা option select করো!');
@@ -135,8 +149,10 @@ function DailyQuiz({ token }) {
                 {submitting[q._id] ? '...' : '✅ Submit'}
               </button>
             ) : (
-              <div style={{ marginTop: 10, fontSize: 12, color: result?.isCorrect ? '#10b981' : '#ef4444', textAlign: 'center' }}>
-                {result?.isCorrect ? `🎉 সঠিক! +${result.stonesEarned} ✨` : '😔 ভুল হয়েছে'}
+              <div style={{ marginTop: 10, fontSize: 12, color: (result?.isCorrect ?? q.isCorrect) ? '#10b981' : '#ef4444', textAlign: 'center' }}>
+                {(result?.isCorrect ?? q.isCorrect)
+                  ? `🎉 সঠিক! +${result?.stonesEarned ?? q.stonesEarned ?? 0} ✨`
+                  : '😔 ভুল হয়েছে'}
               </div>
             )}
           </div>
@@ -157,25 +173,27 @@ function QuizZone({ token, user }) {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
 
-  useEffect(() => { loadZone(); }, []);
-
-  // Auto-refresh every 30 seconds to catch status changes
-  useEffect(() => {
-    const interval = setInterval(() => {
-      if (phase === 'lobby') loadZone();
-    }, 30000);
-    return () => clearInterval(interval);
-  }, [phase]);
-
-  const loadZone = async () => {
-    setLoading(true);
+  const loadZone = useCallback(async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
     try {
       const res = await axios.get(`${API}/quiz/zone`, { headers: { Authorization: `Bearer ${token}` } });
       setZoneData(res.data);
     } catch (err) {
       if (err.response?.status === 403) toast.error(err.response.data.message);
-    } finally { setLoading(false); }
-  };
+    } finally {
+      if (showSpinner) setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => { loadZone(); }, [loadZone]);
+
+  // Auto-refresh every 30 seconds to catch status changes
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (phase === 'lobby') loadZone(false);
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [phase, loadZone]);
 
   const enterZone = async () => {
     if (!zoneData?.zoneId) return;
@@ -191,8 +209,11 @@ function QuizZone({ token, user }) {
 
   const submitZone = async () => {
     if (submitting) return;
+    if (Object.keys(answers).length === 0) {
+      return toast.error('কমপক্ষে একটা প্রশ্নের উত্তর দাও!');
+    }
     setSubmitting(true);
-    const timeTaken = Math.floor((Date.now() - startTime) / 1000);
+    const timeTaken = Math.max(0, Math.floor((Date.now() - (startTime || Date.now())) / 1000));
     try {
       const res = await axios.post(`${API}/quiz/zone/${zoneData.zoneId}/submit`,
         { answers, timeTaken },
@@ -203,6 +224,12 @@ function QuizZone({ token, user }) {
       toast.success(res.data.message);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to submit');
+      if (err.response?.status === 403) {
+        // Already submitted / not eligible anymore → back to lobby
+        setPhase('lobby');
+        setAnswers({});
+        loadZone(false);
+      }
     } finally { setSubmitting(false); }
   };
 
@@ -349,7 +376,7 @@ function QuizZone({ token, user }) {
           <span style={{ fontSize: 12, color: 'var(--text-dim)' }}>⏰ Zone ends in:</span>
           <CountdownTimer
             targetTime={zoneData.endTime}
-            onEnd={submitZone}
+            onEnd={() => { if (Object.keys(answers).length > 0) submitZone(); }}
             style={{ fontSize: 16, fontWeight: 700, color: '#ef4444', fontFamily: 'var(--font-display)' }}
           />
         </div>

@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { resolveMediaUrl } from '../utils/media';
 
 const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 const CATEGORIES = ['all', 'anime', 'cool', 'vip', 'rare', 'premium', 'general'];
@@ -119,7 +120,7 @@ export default function ShopPage() {
         {(user?.equippedAvatar || user?.customAvatarUrl) && (
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px' }}>
             <img
-              src={user.customAvatarUrl || (typeof user.equippedAvatar === 'object' ? user.equippedAvatar?.imageUrl : null)}
+              src={resolveMediaUrl(user.customAvatarUrl || (typeof user.equippedAvatar === 'object' ? user.equippedAvatar?.imageUrl : null))}
               alt="Equipped"
               onError={e => { e.target.src = FALLBACK_IMG; }}
               style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--purple-light)' }}
@@ -197,7 +198,7 @@ export default function ShopPage() {
                   position: 'relative', background: 'var(--dark3)', overflow: 'hidden',
                 }}>
                   <img
-                    src={item.imageUrl}
+                    src={resolveMediaUrl(item.imageUrl)}
                     alt={item.name}
                     onError={e => { e.target.src = FALLBACK_IMG; }}
                     style={{
@@ -295,7 +296,7 @@ export default function ShopPage() {
             onClick={e => e.stopPropagation()}
           >
             <img
-              src={preview.imageUrl}
+              src={resolveMediaUrl(preview.imageUrl)}
               alt={preview.name}
               onError={e => { e.target.src = FALLBACK_IMG; }}
               style={{ width: 140, height: 140, borderRadius: 14, objectFit: 'cover', margin: '0 auto 16px', display: 'block', border: '2px solid var(--border-glow)' }}

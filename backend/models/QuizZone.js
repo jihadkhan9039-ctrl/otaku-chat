@@ -28,6 +28,7 @@ const quizZoneSchema = new mongoose.Schema({
   }],
 
   leaderboardExpiresAt: { type: Date, default: null }, // 3 days after event ends
+  prizeAwarded: { type: Boolean, default: false }, // ensures prize is granted only once
 
   totalParticipants: { type: Number, default: 0 },
 }, { timestamps: true });

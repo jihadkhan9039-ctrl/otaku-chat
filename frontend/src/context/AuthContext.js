@@ -1,7 +1,7 @@
 // ================================
 // AUTH CONTEXT - Global auth state
 // ================================
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 
 const AuthContext = createContext(null);
@@ -21,6 +21,13 @@ export const AuthProvider = ({ children }) => {
     }
   }, [token]);
 
+  const clearSession = useCallback(() => {
+    localStorage.removeItem('otaku_token');
+    setToken(null);
+    setUser(null);
+    delete axios.defaults.headers.common['Authorization'];
+  }, []);
+
   // Load user on mount
   useEffect(() => {
     const loadUser = async () => {
@@ -29,39 +36,40 @@ export const AuthProvider = ({ children }) => {
         const res = await axios.get(`${API}/auth/me`);
         setUser(res.data);
       } catch (err) {
-        // ✅ FIX: শুধু 401 এ logout, network error এ না
-        if (err.response?.status === 401) {
-          localStorage.removeItem('otaku_token');
-          setToken(null);
-          setUser(null);
+        // ✅ FIX: 401 (invalid token) বা 403 (banned) হলে session clear, network error এ না
+        if (err.response?.status === 401 || err.response?.status === 403) {
+          clearSession();
         }
       } finally {
         setLoading(false);
       }
     };
     loadUser();
-  }, [token]);
+  }, [token, clearSession]);
 
-  const login = (newToken, userData) => {
+  const login = useCallback((newToken, userData) => {
     localStorage.setItem('otaku_token', newToken);
+    axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
     setToken(newToken);
     setUser(userData);
-  };
+  }, []);
 
-  const logout = () => {
-    localStorage.removeItem('otaku_token');
-    setToken(null);
-    setUser(null);
-    delete axios.defaults.headers.common['Authorization'];
-  };
+  const logout = useCallback(() => {
+    clearSession();
+  }, [clearSession]);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     try {
       const res = await axios.get(`${API}/auth/me`);
       setUser(res.data);
       return res.data;
-    } catch {}
-  };
+    } catch (err) {
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        clearSession();
+      }
+      return null;
+    }
+  }, [clearSession]);
 
   return (
     <AuthContext.Provider value={{ user, setUser, token, loading, login, logout, refreshUser }}>

@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import { resolveMediaUrl } from '../utils/media';
 
 const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
@@ -231,7 +232,7 @@ function ShopManagement() {
   const [form, setForm] = useState({ name: '', description: '', price: '', category: 'anime', isPremiumOnly: false, imageUrl: '' });
   const [saving, setSaving] = useState(false);
 
-  const loadItems = () => adminAxios().get(`${API}/admin/shop`).then(r => setItems(r.data));
+  const loadItems = () => adminAxios().get(`${API}/admin/shop`).then(r => setItems(r.data)).catch(() => toast.error('Failed to load shop'));
   useEffect(() => { loadItems(); }, []);
 
   const handleSubmit = async () => {
@@ -248,8 +249,13 @@ function ShopManagement() {
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete?')) return;
-    await adminAxios().delete(`${API}/admin/shop/${id}`);
-    toast.success('Deleted'); loadItems();
+    try {
+      await adminAxios().delete(`${API}/admin/shop/${id}`);
+      toast.success('Deleted');
+      loadItems();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete');
+    }
   };
 
   return (
@@ -274,7 +280,7 @@ function ShopManagement() {
             <input type="checkbox" checked={form.isPremiumOnly} onChange={e => setForm({ ...form, isPremiumOnly: e.target.checked })} style={{ width: 'auto' }} />
             <span style={{ color: 'var(--gold)', fontSize: 13 }}>👑 Premium Only</span>
           </label>
-          {form.imageUrl && <img src={form.imageUrl} alt="Preview" style={{ width: 60, height: 60, borderRadius: 8, objectFit: 'cover', marginBottom: 12 }} onError={e => e.target.style.display = 'none'} />}
+          {form.imageUrl && <img src={resolveMediaUrl(form.imageUrl)} alt="Preview" style={{ width: 60, height: 60, borderRadius: 8, objectFit: 'cover', marginBottom: 12 }} onError={e => e.target.style.display = 'none'} />}
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-primary btn-sm" onClick={handleSubmit} disabled={saving}>{saving ? '...' : editItem ? 'Update' : 'Create'}</button>
             <button className="btn btn-outline btn-sm" onClick={() => { setShowForm(false); setEditItem(null); }}>Cancel</button>
@@ -284,7 +290,7 @@ function ShopManagement() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {items.map(item => (
           <div key={item._id} className="card" style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <img src={item.imageUrl} alt={item.name} style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
+            <img src={resolveMediaUrl(item.imageUrl)} alt={item.name} style={{ width: 44, height: 44, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600, fontSize: 13 }}>{item.name}</div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>✨ {item.price} · {item.category} {item.isPremiumOnly ? '· 👑' : ''}</div>
@@ -305,11 +311,26 @@ function ShopManagement() {
 function PaymentManagement() {
   const [payments, setPayments] = useState([]);
   const [filter, setFilter] = useState('pending');
-  const [note, setNote] = useState('');
-  const load = () => adminAxios().get(`${API}/admin/payments?status=${filter}`).then(r => setPayments(r.data));
+  const [notes, setNotes] = useState({});
+  const load = () => adminAxios().get(`${API}/admin/payments?status=${filter}`).then(r => setPayments(r.data)).catch(() => toast.error('Failed to load payments'));
   useEffect(() => { load(); }, [filter]);
-  const approve = async (id) => { try { await adminAxios().post(`${API}/admin/payments/${id}/approve`, { adminNote: note || 'Approved' }); toast.success('Approved!'); setNote(''); load(); } catch { toast.error('Failed'); } };
-  const reject = async (id) => { try { await adminAxios().post(`${API}/admin/payments/${id}/reject`, { adminNote: note || 'Rejected' }); toast.success('Rejected'); setNote(''); load(); } catch { toast.error('Failed'); } };
+  const clearNote = (id) => setNotes(prev => { const next = { ...prev }; delete next[id]; return next; });
+  const approve = async (id) => {
+    try {
+      await adminAxios().post(`${API}/admin/payments/${id}/approve`, { adminNote: notes[id] || 'Approved' });
+      toast.success('Approved!');
+      clearNote(id);
+      load();
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+  };
+  const reject = async (id) => {
+    try {
+      await adminAxios().post(`${API}/admin/payments/${id}/reject`, { adminNote: notes[id] || 'Rejected' });
+      toast.success('Rejected');
+      clearNote(id);
+      load();
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+  };
   return (
     <div>
       <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, marginBottom: 16, color: 'var(--purple-glow)' }}>💳 Payments</h2>
@@ -328,7 +349,7 @@ function PaymentManagement() {
             <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 10 }}>{new Date(p.createdAt).toLocaleString()}</div>
             {p.status === 'pending' && (
               <div>
-                <input value={note} onChange={e => setNote(e.target.value)} placeholder="Admin note..." style={{ marginBottom: 8, fontSize: 13 }} />
+                <input value={notes[p._id] || ''} onChange={e => setNotes(prev => ({ ...prev, [p._id]: e.target.value }))} placeholder="Admin note..." style={{ marginBottom: 8, fontSize: 13 }} />
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button className="btn btn-sm" style={{ flex: 1, justifyContent: 'center', background: 'rgba(16,185,129,0.15)', color: 'var(--green)', border: '1px solid rgba(16,185,129,0.3)' }} onClick={() => approve(p._id)}>✅ Approve</button>
                   <button className="btn btn-sm" style={{ flex: 1, justifyContent: 'center', background: 'rgba(239,68,68,0.15)', color: 'var(--red)', border: '1px solid rgba(239,68,68,0.3)' }} onClick={() => reject(p._id)}>❌ Reject</button>
@@ -347,15 +368,35 @@ function PaymentManagement() {
 function ReportsManagement() {
   const [reports, setReports] = useState([]);
   const [filter, setFilter] = useState('pending');
-  const load = () => adminAxios().get(`${API}/admin/reports?status=${filter}`).then(r => setReports(r.data));
+  const load = () => adminAxios().get(`${API}/admin/reports?status=${filter}`).then(r => setReports(r.data)).catch(() => toast.error('Failed to load reports'));
   useEffect(() => { load(); }, [filter]);
-  const updateReport = async (id, status) => { try { await adminAxios().put(`${API}/admin/reports/${id}`, { status, adminNote: 'Reviewed by admin' }); toast.success('Updated'); load(); } catch { toast.error('Failed'); } };
-  const banUser = async (userId, hours) => {
+  const updateReport = async (id, status, adminNote) => {
     try {
-      if (hours) { await adminAxios().post(`${API}/admin/users/${userId}/temp-ban`, { hours, reason: 'Banned after report review' }); toast.success(`Temp banned ${hours}h`); }
-      else { await adminAxios().put(`${API}/admin/users/${userId}`, { isBanned: true, banReason: 'Banned after report review' }); toast.success('Perm banned'); }
+      await adminAxios().put(`${API}/admin/reports/${id}`, { status, adminNote: adminNote || 'Reviewed by admin' });
+      toast.success('Updated');
       load();
-    } catch { toast.error('Failed'); }
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
+  };
+  const handleBan = async (report, hours) => {
+    const userId = report.reported?._id;
+    if (!userId) return toast.error('Reported user not found');
+    try {
+      if (hours) {
+        await adminAxios().post(`${API}/admin/users/${userId}/temp-ban`, { hours, reason: 'Banned after report review' });
+        toast.success(`Temp banned ${hours}h`);
+      } else {
+        await adminAxios().put(`${API}/admin/users/${userId}`, { isBanned: true, banReason: 'Banned after report review' });
+        toast.success('Perm banned');
+      }
+      // Mark the report as action taken (ban already applied even if this fails)
+      try {
+        await adminAxios().put(`${API}/admin/reports/${report._id}`, {
+          status: 'action_taken',
+          adminNote: hours ? `Temp banned for ${hours}h` : 'Permanently banned',
+        });
+      } catch {}
+      load();
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
   };
   return (
     <div>
@@ -369,17 +410,23 @@ function ReportsManagement() {
         {reports.length === 0 && <div className="card" style={{ textAlign: 'center', padding: 32, color: 'var(--text-muted)' }}>No reports</div>}
         {reports.map(r => (
           <div key={r._id} className="card" style={{ padding: 14 }}>
-            <div style={{ fontSize: 13, marginBottom: 4 }}><span style={{ color: 'var(--text-dim)' }}>By:</span> <strong>{r.reporter?.name}</strong><span style={{ color: 'var(--red)', margin: '0 6px' }}>→</span><strong>{r.reported?.name}</strong></div>
+            <div style={{ fontSize: 13, marginBottom: 4 }}><span style={{ color: 'var(--text-dim)' }}>By:</span> <strong>{r.reporter?.name || 'Guest'}</strong><span style={{ color: 'var(--red)', margin: '0 6px' }}>→</span><strong>{r.reported?.name || 'Unknown'}</strong></div>
             <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 8 }}>Reason: <strong>{r.reason}</strong></div>
+            {r.description && (
+              <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 4 }}>Details: {r.description}</div>
+            )}
+            {r.reportedMessage && (
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8, fontStyle: 'italic' }}>Message: "{r.reportedMessage}"</div>
+            )}
             {r.status === 'pending' && (
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <button className="btn btn-sm" style={{ fontSize: 11, background: 'rgba(239,68,68,0.15)', color: 'var(--red)', border: '1px solid rgba(239,68,68,0.3)' }} onClick={() => banUser(r.reported?._id, null)}>🚫 Perm Ban</button>
-                <button className="btn btn-sm" style={{ fontSize: 11, background: 'rgba(251,191,36,0.15)', color: 'var(--gold)', border: '1px solid rgba(251,191,36,0.3)' }} onClick={() => banUser(r.reported?._id, 1)}>⏱ 1h</button>
-                <button className="btn btn-sm" style={{ fontSize: 11, background: 'rgba(251,191,36,0.15)', color: 'var(--gold)', border: '1px solid rgba(251,191,36,0.3)' }} onClick={() => banUser(r.reported?._id, 24)}>⏱ 24h</button>
+                <button className="btn btn-sm" style={{ fontSize: 11, background: 'rgba(239,68,68,0.15)', color: 'var(--red)', border: '1px solid rgba(239,68,68,0.3)' }} onClick={() => handleBan(r, null)}>🚫 Perm Ban</button>
+                <button className="btn btn-sm" style={{ fontSize: 11, background: 'rgba(251,191,36,0.15)', color: 'var(--gold)', border: '1px solid rgba(251,191,36,0.3)' }} onClick={() => handleBan(r, 1)}>⏱ 1h</button>
+                <button className="btn btn-sm" style={{ fontSize: 11, background: 'rgba(251,191,36,0.15)', color: 'var(--gold)', border: '1px solid rgba(251,191,36,0.3)' }} onClick={() => handleBan(r, 24)}>⏱ 24h</button>
                 <button className="btn btn-sm" style={{ fontSize: 11, background: 'rgba(16,185,129,0.15)', color: 'var(--green)', border: '1px solid rgba(16,185,129,0.3)' }} onClick={() => updateReport(r._id, 'dismissed')}>Dismiss</button>
               </div>
             )}
-            {r.status !== 'pending' && <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{r.status}</div>}
+            {r.status !== 'pending' && <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{r.status}{r.adminNote ? ` — ${r.adminNote}` : ''}</div>}
           </div>
         ))}
       </div>
@@ -462,13 +509,22 @@ const [date, setDate] = useState(bdDate());
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete?')) return;
-    await adminAxios().delete(`${API}/admin/quiz/daily/${id}`);
-    toast.success('Deleted'); load();
+    try {
+      await adminAxios().delete(`${API}/admin/quiz/daily/${id}`);
+      toast.success('Deleted');
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete');
+    }
   };
 
   const handleToggle = async (quiz) => {
-    await adminAxios().put(`${API}/admin/quiz/daily/${quiz._id}`, { isActive: !quiz.isActive });
-    load();
+    try {
+      await adminAxios().put(`${API}/admin/quiz/daily/${quiz._id}`, { isActive: !quiz.isActive });
+      load();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update');
+    }
   };
 
   return (
@@ -561,17 +617,17 @@ function QuizZoneAdmin() {
       setShowZoneForm(false);
       setZoneForm({ title: '', description: '', prize: 'Crunchyroll Premium', prizePremiumDays: 30, startTime: '', status: 'inactive' });
       loadZones();
-    } catch { toast.error('Failed'); }
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
   };
 
   const updateZoneStatus = async (zone, status) => {
     try {
-      await adminAxios().put(`${API}/admin/quiz/zone/${zone._id}`, { status });
+      const res = await adminAxios().put(`${API}/admin/quiz/zone/${zone._id}`, { status });
       toast.success(`Status: ${status}`);
       loadZones();
-      if (selectedZone?._id === zone._id) setSelectedZone({ ...zone, status });
-    } catch { toast.error('Failed'); }
+      if (selectedZone?._id === zone._id) setSelectedZone({ ...zone, status, ...(res.data?.zone || {}) });
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
   };
 
   const addQuestion = async () => {
@@ -584,15 +640,19 @@ function QuizZoneAdmin() {
       setShowQForm(false);
       setQForm({ question: '', options: { A: '', B: '', C: '', D: '' }, correctAnswer: 'A' });
       loadQuestions(selectedZone._id);
-    } catch { toast.error('Failed'); }
+    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
     finally { setSaving(false); }
   };
 
   const deleteQuestion = async (qId) => {
     if (!window.confirm('Delete?')) return;
-    await adminAxios().delete(`${API}/admin/quiz/zone/${selectedZone._id}/questions/${qId}`);
-    toast.success('Deleted');
-    loadQuestions(selectedZone._id);
+    try {
+      await adminAxios().delete(`${API}/admin/quiz/zone/${selectedZone._id}/questions/${qId}`);
+      toast.success('Deleted');
+      loadQuestions(selectedZone._id);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete');
+    }
   };
 
   const statusColors = { inactive: 'var(--text-muted)', scheduled: '#fbbf24', active: 'var(--green)', ended: 'var(--red)' };

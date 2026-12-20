@@ -7,6 +7,13 @@ const PaymentRequest = require('../models/PaymentRequest');
 const PremiumPlan = require('../models/PremiumPlan');
 const { protect } = require('../middleware/auth');
 
+// Prices must match what the Market page shows to the user.
+const GRANT_MAP = {
+  premium_7days: { grantPremiumDays: 7, amountTaka: 20, grantStones: 0 },
+  premium_30days: { grantPremiumDays: 30, amountTaka: 200, grantStones: 0 },
+  stones_pack: { grantPremiumDays: 0, amountTaka: 65, grantStones: 100 },
+};
+
 // ─── Get active premium plans ─────────────────────────────
 // GET /api/payment/plans
 router.get('/plans', async (req, res) => {
@@ -22,17 +29,39 @@ router.get('/plans', async (req, res) => {
 // POST /api/payment/request
 router.post('/request', protect, async (req, res) => {
   try {
-    const { requestType, whatsappTxId, userNote } = req.body;
+    const { requestType, whatsappTxId, userNote } = req.body || {};
 
-    // Define what user gets based on request type
-    const grantMap = {
-      premium_7days: { grantPremiumDays: 7, amountTaka: 15, grantStones: 0 },
-      premium_30days: { grantPremiumDays: 30, amountTaka: 50, grantStones: 0 },
-      stones_pack: { grantPremiumDays: 0, amountTaka: 20, grantStones: 100 },
-    };
+    if (typeof requestType !== 'string' || !Object.prototype.hasOwnProperty.call(GRANT_MAP, requestType)) {
+      return res.status(400).json({ message: 'Invalid request type' });
+    }
+    const grant = GRANT_MAP[requestType];
 
-    const grant = grantMap[requestType];
-    if (!grant) return res.status(400).json({ message: 'Invalid request type' });
+    if (typeof whatsappTxId !== 'string' || !whatsappTxId.trim()) {
+      return res.status(400).json({ message: 'Transaction ID is required' });
+    }
+    const txId = whatsappTxId.trim().slice(0, 100);
+    const note = typeof userNote === 'string' ? userNote.trim().slice(0, 300) : '';
+
+    // One pending request per type per user.
+    const existingPending = await PaymentRequest.findOne({
+      user: req.user._id,
+      requestType,
+      status: 'pending',
+    });
+    if (existingPending) {
+      return res.status(409).json({
+        message: 'You already have a pending request of this type. Please wait for admin approval.',
+      });
+    }
+
+    // Same transaction ID cannot be reused on another active request.
+    const duplicateTx = await PaymentRequest.findOne({
+      whatsappTxId: txId,
+      status: { $ne: 'rejected' },
+    });
+    if (duplicateTx) {
+      return res.status(409).json({ message: 'This transaction ID has already been submitted.' });
+    }
 
     const request = await PaymentRequest.create({
       user: req.user._id,
@@ -40,14 +69,14 @@ router.post('/request', protect, async (req, res) => {
       amountTaka: grant.amountTaka,
       grantStones: grant.grantStones,
       grantPremiumDays: grant.grantPremiumDays,
-      whatsappTxId: whatsappTxId || '',
-      userNote: userNote || '',
+      whatsappTxId: txId,
+      userNote: note,
     });
 
-    res.json({ 
+    res.json({
       message: 'Payment request submitted! Admin will verify and credit your account.',
       requestId: request._id,
-      whatsappNumber: process.env.WHATSAPP_NUMBER
+      whatsappNumber: process.env.WHATSAPP_NUMBER,
     });
   } catch (err) {
     res.status(500).json({ message: 'Failed to submit request' });

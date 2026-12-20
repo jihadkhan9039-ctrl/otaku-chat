@@ -5,6 +5,7 @@ import React, { useState, useRef } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { resolveMediaUrl } from '../utils/media';
 
 const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
@@ -26,10 +27,12 @@ export default function ProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const fileInputRef = useRef(null);
 
-  const avatarUrl = user?.customAvatarUrl
+  const avatarUrl = resolveMediaUrl(
+    user?.customAvatarUrl
     || (user?.equippedAvatar && typeof user.equippedAvatar === 'object'
       ? user.equippedAvatar.imageUrl
-      : null);
+      : null)
+  );
 
   const handleSaveProfile = async () => {
     setSaving(true);
@@ -61,21 +64,15 @@ export default function ProfilePage() {
     formData.append('avatar', file);
 
     try {
-      // In a full implementation, you'd have a dedicated upload endpoint
-      // For now we convert to base64 and store (or use a cloud service)
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        try {
-          // This would call a real upload endpoint in production
-          // await axios.post(`${API}/auth/upload-avatar`, formData);
-          toast.success('Avatar uploaded! (Requires upload endpoint in production)');
-        } catch {}
-        setUploadingAvatar(false);
-      };
-      reader.readAsDataURL(file);
-    } catch {
-      toast.error('Upload failed');
+      // Do not set Content-Type manually — axios/browser adds the multipart boundary.
+      await axios.post(`${API}/auth/avatar`, formData);
+      toast.success('Avatar uploaded! ✨');
+      await refreshUser();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Upload failed');
+    } finally {
       setUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -257,7 +254,7 @@ export default function ProfilePage() {
               return (
                 <div key={typeof item === 'object' ? item._id : item} style={{ position: 'relative' }}>
                   <img
-                    src={imgUrl}
+                    src={resolveMediaUrl(imgUrl)}
                     alt={typeof item === 'object' ? item.name : 'Avatar'}
                     style={{
                       width: 60, height: 60, borderRadius: 10, objectFit: 'cover',
@@ -302,7 +299,7 @@ export default function ProfilePage() {
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {[
-            { label: 'Account Type', value: user?.isGuest ? 'Guest' : user?.googleId ? 'Google Account' : 'Email Account' },
+            { label: 'Account Type', value: user?.isGuest ? 'Guest' : user?.isGoogleAccount ? 'Google Account' : 'Email Account' },
             { label: 'Member Since', value: user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : 'N/A' },
             { label: 'Total Chats', value: user?.totalChats || 0 },
             { label: 'Last Daily Reward', value: user?.lastDailyReward ? new Date(user.lastDailyReward).toLocaleDateString() : 'Never claimed' },

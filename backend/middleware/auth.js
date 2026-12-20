@@ -62,12 +62,27 @@ const optionalAuth = async (req, res, next) => {
     if (token) {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const user = await User.findById(decoded.id).select('-password');
-      req.user = user;
+      if (user) {
+        if (user.isBanned && user.banExpiresAt && new Date() > user.banExpiresAt) {
+          user.isBanned = false;
+          user.banReason = '';
+          user.banExpiresAt = null;
+          await user.save();
+        }
+        if (!user.isBanned) {
+          if (user.isPremium && user.premiumExpiresAt && new Date() > user.premiumExpiresAt) {
+            user.isPremium = false;
+            user.premiumExpiresAt = null;
+            await user.save();
+          }
+          req.user = user;
+        }
+      }
     }
-    next();
   } catch {
-    next();
+    // Ignore invalid token for optional auth
   }
+  next();
 };
 
 module.exports = { protect, adminProtect, optionalAuth };

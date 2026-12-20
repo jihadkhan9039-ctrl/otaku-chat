@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import axios from 'axios';
+import { resolveMediaUrl } from '../utils/media';
 
 const SOCKET_URL = process.env.REACT_APP_SOCKET_URL || 'http://localhost:5000';
 const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
@@ -113,7 +114,7 @@ const VoiceMessage = ({ audioData, duration, isOwn }) => {
 };
 
 // ── Login Required Screen ───────────────────────────────────
-const LoginRequired = () => (
+const LoginRequired = ({ onGuest, guestLoading }) => (
   <div style={{
     height: '100dvh', display: 'flex', flexDirection: 'column',
     background: '#000', alignItems: 'center', justifyContent: 'center',
@@ -142,17 +143,19 @@ const LoginRequired = () => (
           Continue with Gmail
         </button>
       </Link>
-      <Link to="/guest-login" style={{ textDecoration: 'none' }}>
-        <button style={{
+      <button
+        onClick={onGuest}
+        disabled={guestLoading}
+        style={{
           width: '100%', padding: '13px 20px', borderRadius: 14,
           background: 'rgba(124,58,237,0.15)',
           border: '1px solid rgba(124,58,237,0.4)', color: '#a855f7',
-          fontSize: 14, fontWeight: 700, cursor: 'pointer',
+          fontSize: 14, fontWeight: 700, cursor: guestLoading ? 'not-allowed' : 'pointer',
+          opacity: guestLoading ? 0.6 : 1,
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
         }}>
-          👤 Continue as Guest
-        </button>
-      </Link>
+        {guestLoading ? '...' : '👤 Continue as Guest'}
+      </button>
     </div>
   </div>
 );
@@ -161,7 +164,7 @@ const LoginRequired = () => (
 // MAIN CHAT PAGE
 // ══════════════════════════════════════════════════════════════
 export default function ChatPage() {
-  const { user, token } = useAuth();
+  const { user, token, login, refreshUser } = useAuth();
   const navigate = useNavigate();
 
   // ── All hooks first (Rules of Hooks) ──
@@ -176,10 +179,11 @@ export default function ChatPage() {
   const [reportReason, setReportReason] = useState('spam');
   const [menuOpen, setMenuOpen]       = useState(false);
   const [boostLoading, setBoostLoading] = useState(false);
+  const [guestLoading, setGuestLoading] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
 
-  // Word limit: 2500 chars shared by both users in a session
+  // Word limit: 2500 chars per user session (server syncs real limit)
   const [wordLimit, setWordLimit] = useState({
     used: 0,
     limit: 2500,
@@ -193,6 +197,10 @@ export default function ChatPage() {
   const audioChunksRef   = useRef([]);
   const recordingTimerRef = useRef(null);
   const elapsedRef       = useRef(0);
+  const recordingRef     = useRef(false);
+  const streamRef        = useRef(null);
+  const statusRef        = useRef(status);
+  statusRef.current = status;
 
   // Auto-scroll
   useEffect(() => {
@@ -208,15 +216,17 @@ export default function ChatPage() {
 
     s.on('searching', () => {
       setStatus('searching');
+      setIsTyping(false);
       setMessages([]);
       setPartnerInfo(null);
-      setWordLimit({ used: 0, limit: 2500, remaining: 2500 });
+      setWordLimit(prev => ({ ...prev, used: 0, remaining: prev.limit ?? 2500 }));
     });
 
     s.on('chat_connected', ({ partnerInfo }) => {
       setStatus('connected');
+      setIsTyping(false);
       setPartnerInfo(partnerInfo);
-      setWordLimit({ used: 0, limit: 2500, remaining: 2500 });
+      setWordLimit(prev => ({ ...prev, used: 0, remaining: prev.limit ?? 2500 }));
       setMessages([{
         id: 'sys_c', type: 'system',
         text: `You are now connected with ${partnerInfo?.name || 'Stranger'}! Say hi 👋`,
@@ -251,30 +261,97 @@ export default function ChatPage() {
 
     s.on('partner_left', () => {
       setStatus('disconnected');
+      setIsTyping(false);
       setMessages(prev => [...prev, { id: 'sys_left', type: 'system', text: 'Stranger has left the chat.' }]);
     });
 
-    s.on('partner_typing',   (t) => setIsTyping(t));
-    s.on('chat_stopped',     ()  => { setStatus('idle'); setMessages([]); setPartnerInfo(null); });
+    s.on('partner_typing',   (t) => setIsTyping(!!t));
+    s.on('chat_stopped',     ()  => { setStatus('idle'); setIsTyping(false); setMessages([]); setPartnerInfo(null); });
 
     // Word limit events from server
-    s.on('word_limit_update', (d) => setWordLimit(d));
+    s.on('word_limit_update', (d) => setWordLimit(prev => ({ ...prev, ...d })));
     s.on('word_limit_reached', (d) => {
-      setWordLimit(d);
+      setWordLimit(prev => ({ ...prev, ...d }));
       toast.error(d.message || 'Word limit reached!', { duration: 5000 });
     });
 
     s.on('error_msg', (msg) => toast.error(msg));
+    s.on('connect_error', (err) => {
+      const msg = err?.message || '';
+      if (/banned/i.test(msg)) {
+        toast.error('তোমার account ban করা হয়েছে! Admin এর সাথে যোগাযোগ করো।');
+      } else {
+        toast.error(msg || 'Connection failed. Please try again.');
+      }
+    });
 
     setSocket(s);
     return () => s.disconnect();
   }, [token]);
 
+  // Stop any ongoing recording if the chat session ends/changes
+  useEffect(() => {
+    if (status === 'connected') return;
+    clearInterval(recordingTimerRef.current);
+    recordingTimerRef.current = null;
+    const mr = mediaRecorderRef.current;
+    if (mr && mr.state !== 'inactive') {
+      mr.onstop = null;
+      try { mr.stop(); } catch {}
+    }
+    mediaRecorderRef.current = null;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+    }
+    recordingRef.current = false;
+    elapsedRef.current = 0;
+    if (isRecording) {
+      setIsRecording(false);
+      setRecordingTime(0);
+    }
+  }, [status, isRecording]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      clearInterval(recordingTimerRef.current);
+      clearTimeout(typingTimeoutRef.current);
+      const mr = mediaRecorderRef.current;
+      if (mr && mr.state !== 'inactive') {
+        mr.onstop = null;
+        try { mr.stop(); } catch {}
+      }
+      if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
+      recordingRef.current = false;
+    };
+  }, []);
+
+  const handleGuestLogin = async () => {
+    if (guestLoading) return;
+    setGuestLoading(true);
+    try {
+      const res = await axios.post(`${API}/auth/guest`);
+      login(res.data.token, res.data.user);
+      toast.success('Joined as guest! 👻');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to join as guest');
+    } finally {
+      setGuestLoading(false);
+    }
+  };
+
   // ── Login guard (after all hooks) ──
-  if (!token) return <LoginRequired />;
+  if (!token) {
+    return <LoginRequired onGuest={handleGuestLogin} guestLoading={guestLoading} />;
+  }
 
   // ── Helpers ─────────────────────────────────────────────
-  const limitPercent = Math.min((wordLimit.used / wordLimit.limit) * 100, 100);
+  const hasFiniteLimit = Number.isFinite(wordLimit.limit) && wordLimit.limit > 0;
+  const limitPercent = hasFiniteLimit
+    ? Math.min((wordLimit.used / wordLimit.limit) * 100, 100)
+    : 0;
+  const isPremiumUser = !!(user?.isPremium || wordLimit.isPremium);
 
   // Progress bar color: green → yellow → red
   const barColor = limitPercent < 60
@@ -286,45 +363,89 @@ export default function ChatPage() {
   // ── Voice recording ──────────────────────────────────────
   const startRecording = async () => {
     if (!user?.isPremium) { toast.error('Premium users only 👑'); return; }
-    if (status !== 'connected' || isRecording) return;
+    if (statusRef.current !== 'connected' || recordingRef.current) return;
+
+    let stream;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      toast.error('Microphone access denied!');
+      return;
+    }
+
+    // Cancelled / disconnected while waiting for permission
+    if (statusRef.current !== 'connected' || recordingRef.current) {
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+
+    try {
       const mimeType =
         MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' :
         MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' :
         MediaRecorder.isTypeSupported('audio/ogg')  ? 'audio/ogg' : '';
       const mr = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+      streamRef.current = stream;
       mediaRecorderRef.current = mr;
       audioChunksRef.current = [];
       elapsedRef.current = 0;
+      recordingRef.current = true;
+
       mr.ondataavailable = (e) => { if (e.data?.size > 0) audioChunksRef.current.push(e.data); };
       mr.onstop = () => {
-        const blob = new Blob(audioChunksRef.current, { type: mimeType || 'audio/webm' });
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          if (socket && reader.result)
-            socket.emit('send_voice', { audioData: reader.result, duration: elapsedRef.current });
-        };
-        reader.readAsDataURL(blob);
+        clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+        const chunks = audioChunksRef.current;
+        const duration = elapsedRef.current;
+        audioChunksRef.current = [];
+        if (chunks.length > 0 && socket?.connected) {
+          const blob = new Blob(chunks, { type: mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            if (socket?.connected && reader.result)
+              socket.emit('send_voice', { audioData: reader.result, duration });
+          };
+          reader.readAsDataURL(blob);
+        }
         stream.getTracks().forEach(t => t.stop());
+        if (streamRef.current === stream) streamRef.current = null;
+        mediaRecorderRef.current = null;
+        recordingRef.current = false;
+        elapsedRef.current = 0;
+        setIsRecording(false);
         setRecordingTime(0);
       };
+
       mr.start(100);
       setIsRecording(true);
+      setRecordingTime(0);
       recordingTimerRef.current = setInterval(() => {
         elapsedRef.current += 1;
         setRecordingTime(elapsedRef.current);
         if (elapsedRef.current >= 60) stopRecording();
       }, 1000);
-    } catch { toast.error('Microphone access denied!'); }
+    } catch {
+      stream.getTracks().forEach(t => t.stop());
+      streamRef.current = null;
+      mediaRecorderRef.current = null;
+      recordingRef.current = false;
+      setIsRecording(false);
+      setRecordingTime(0);
+      toast.error('Failed to start recording');
+    }
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      clearInterval(recordingTimerRef.current);
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
+    clearInterval(recordingTimerRef.current);
+    recordingTimerRef.current = null;
+    const mr = mediaRecorderRef.current;
+    if (mr && recordingRef.current) {
+      recordingRef.current = false;
+      try {
+        if (mr.state !== 'inactive') mr.stop();
+      } catch {}
     }
+    setIsRecording(false);
   };
 
   // ── Chat actions ────────────────────────────────────────
@@ -357,12 +478,20 @@ export default function ChatPage() {
         `${API}/shop/boost-word-limit`, {},
         { headers: { Authorization: `Bearer ${token}` } }
       );
-      setWordLimit(prev => ({
-        ...prev,
-        limit: res.data.newLimit,
-        remaining: res.data.newLimit - prev.used,
-      }));
-      toast.success(res.data.message || '+150 words added!');
+      const data = res.data || {};
+      setWordLimit(prev => {
+        const limit = data.newLimit ?? prev.limit;
+        const used = data.wordsUsed ?? prev.used;
+        return {
+          ...prev,
+          used,
+          limit,
+          remaining: data.remaining ?? Math.max(0, limit - used),
+          isPremium: false,
+        };
+      });
+      toast.success(data.message || '+150 words added!');
+      refreshUser();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to boost');
     } finally { setBoostLoading(false); }
@@ -500,7 +629,7 @@ export default function ChatPage() {
           {/* Avatar */}
           {partnerInfo?.avatarUrl
             ? <img
-                src={partnerInfo.avatarUrl} alt=""
+                src={resolveMediaUrl(partnerInfo.avatarUrl)} alt=""
                 style={{
                   width: 44, height: 44, borderRadius: '50%',
                   objectFit: 'cover', flexShrink: 0,
@@ -581,6 +710,16 @@ export default function ChatPage() {
 
         {/* ── Word Limit Progress Bar row ── */}
         {status === 'connected' && (
+          isPremiumUser ? (
+            <div style={{
+              padding: '0 12px 10px 12px',
+              display: 'flex', alignItems: 'center',
+            }}>
+              <span style={{ fontSize: 11, color: '#fbbf24', fontWeight: 600 }}>
+                ♾️ Unlimited words (Premium)
+              </span>
+            </div>
+          ) : (
           <div style={{
             padding: '0 12px 10px 12px',
             display: 'flex', alignItems: 'center', gap: 8,
@@ -604,7 +743,7 @@ export default function ChatPage() {
                 fontSize: 10, color: 'rgba(255,255,255,0.4)',
                 display: 'flex', justifyContent: 'flex-end',
               }}>
-                {wordLimit.used}/{wordLimit.limit}
+                {wordLimit.used}/{hasFiniteLimit ? wordLimit.limit : 2500}
               </div>
             </div>
 
@@ -626,6 +765,7 @@ export default function ChatPage() {
               </button>
             )}
           </div>
+          )
         )}
       </div>
 

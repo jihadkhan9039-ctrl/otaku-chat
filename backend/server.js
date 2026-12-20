@@ -66,6 +66,35 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Otaku Chat API is running!', timestamp: new Date() });
 });
 
+// Unknown API routes → JSON 404 (instead of Express HTML page)
+app.use('/api', (req, res) => {
+  res.status(404).json({ message: 'API route not found' });
+});
+
+// ─── Global Error Handler ─────────────────────────────────
+// Keeps API responses JSON even for malformed bodies / upload errors.
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ message: 'Request body is too large' });
+  }
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ message: 'Invalid JSON body' });
+  }
+  if (err?.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ message: 'Image must be under 5MB' });
+  }
+  if (err?.name === 'MulterError') {
+    return res.status(400).json({ message: err.message || 'Upload failed' });
+  }
+  if (typeof err?.message === 'string' && /images are allowed/i.test(err.message)) {
+    return res.status(400).json({ message: err.message });
+  }
+  console.error('Unhandled API error:', err?.message || err);
+  if (res.headersSent) return res.end();
+  res.status(500).json({ message: 'Internal server error' });
+});
+
 // ─── Socket.IO Chat ───────────────────────────────────────
 const setupSocket = require('./socket');
 setupSocket(io);
@@ -87,16 +116,55 @@ const seedDefaultData = async () => {
   const count = await PremiumPlan.countDocuments();
   if (count === 0) {
     await PremiumPlan.insertMany([
-      { name: '3 Days Premium', days: 3, priceTaka: 20, priceStones: 0, description: 'Perfect for trying premium!' },
+      { name: '7 Days Premium', days: 7, priceTaka: 20, priceStones: 0, description: 'Perfect for trying premium!' },
       { name: '30 Days Premium', days: 30, priceTaka: 200, priceStones: 250, description: 'Best value!' },
     ]);
     console.log('✅ Default premium plans created');
   }
 };
 
+// ─── Quiz Zone Background Sweep ───────────────────────────
+// Starts scheduled zones, finalizes expired active zones and awards prizes
+// even when no user is polling the quiz endpoints.
+const startZoneSweep = () => {
+  const QuizZone = require('./models/QuizZone');
+  const { maybeStartZone, maybeEndZone } = require('./utils/quizZone');
+  let running = false;
+
+  const sweep = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const zones = await QuizZone.find({
+        $or: [
+          { status: 'scheduled', startTime: { $lte: new Date() } },
+          { status: 'active', endTime: { $lte: new Date() } },
+        ],
+      });
+      for (const zone of zones) {
+        try {
+          await maybeStartZone(zone);
+          await maybeEndZone(zone);
+        } catch (zoneErr) {
+          console.error('Zone sweep failed for', zone._id, zoneErr.message);
+        }
+      }
+    } catch (err) {
+      console.error('Zone sweep error:', err.message);
+    } finally {
+      running = false;
+    }
+  };
+
+  sweep();
+  const timer = setInterval(sweep, 60000);
+  if (typeof timer.unref === 'function') timer.unref();
+};
+
 // ─── Start Server ─────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
 connectDB().then(() => {
+  startZoneSweep();
   server.listen(PORT, () => {
     console.log(`🚀 Otaku Chat server running on port ${PORT}`);
     console.log(`📡 Socket.IO ready`);
