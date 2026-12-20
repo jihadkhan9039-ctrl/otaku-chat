@@ -8,9 +8,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import axios from 'axios';
 import { resolveMediaUrl } from '../utils/media';
+import { API_URL, SOCKET_URL } from '../config';
 
-const SOCKET_URL = process.env.REACT_APP_SOCKET_URL || 'http://localhost:5000';
-const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API = API_URL;
 
 // ── Default Avatar (letter-based, purple) ──────────────────
 const DefaultAvatar = ({ name, size = 42 }) => (
@@ -210,7 +210,7 @@ export default function ChatPage() {
   // Socket init
   useEffect(() => {
     if (!token) return;
-    const s = io(SOCKET_URL, { auth: { token }, transports: ['websocket', 'polling'] });
+    const s = io(SOCKET_URL, { auth: { token }, reconnection: true, timeout: 20000 });
 
     s.on('online_count', (count) => setOnlineCount(count));
 

@@ -7,7 +7,9 @@ import { useAuth } from '../context/AuthContext';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 
-const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+import { API_URL } from '../config';
+
+const API = API_URL;
 
 // ── Countdown Timer ──────────────────────────────────────
 function CountdownTimer({ targetTime, onEnd, style }) {

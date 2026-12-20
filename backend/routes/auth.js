@@ -85,9 +85,14 @@ const verifyGoogleCredential = async (credential) => {
   }
 
   // OAuth access token (implicit flow from useGoogleLogin)
-  const tokenInfo = await client.getTokenInfo(credential);
-  const tokenAudience = tokenInfo && (tokenInfo.aud || tokenInfo.azp || tokenInfo.issued_to);
-  if (!tokenInfo || tokenAudience !== clientId) {
+  const { data: tokenInfo } = await axios.get('https://oauth2.googleapis.com/tokeninfo', {
+    params: { access_token: credential },
+    timeout: 10000,
+  });
+  const audiences = tokenInfo
+    ? [tokenInfo.aud, tokenInfo.azp, tokenInfo.issued_to].flat().filter(Boolean)
+    : [];
+  if (!tokenInfo || !audiences.includes(clientId)) {
     throw new Error('Google token was not issued for this app');
   }
   if (tokenInfo.exp && Number(tokenInfo.exp) * 1000 < Date.now()) {
@@ -158,7 +163,7 @@ router.post('/google', async (req, res) => {
     const token = generateToken(user._id);
     res.json({ token, user: publicUser(user) });
   } catch (err) {
-    console.error('Google auth error:', err.message);
+    console.error('Google auth error:', err.response?.data?.error_description || err.message);
     res.status(400).json({ message: 'Google authentication failed' });
   }
 });

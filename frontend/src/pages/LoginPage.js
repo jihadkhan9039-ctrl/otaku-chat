@@ -8,8 +8,9 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
-const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:5000';
+import { API_URL, BACKEND_URL } from '../config';
+
+const API = API_URL;
 
 // ── Median/WebView detect ────────────────────────────────
 const isWebView = () => {
@@ -78,14 +79,14 @@ export default function LoginPage() {
     setLoading(true);
     try {
       // Backend itself verifies the Google token server-side.
-      const res = await axios.post(`${API}/auth/google`, {
-        credential: tokenResponse.access_token,
-      });
+      const credential = tokenResponse?.access_token || tokenResponse?.credential;
+      if (!credential) throw new Error('Missing Google credential');
+      const res = await axios.post(`${API}/auth/google`, { credential });
       login(res.data.token, res.data.user);
       toast.success(`Welcome, ${res.data.user.name}! 🎌`);
       navigate('/', { replace: true });
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Google login failed. Please try again.');
+      toast.error(err.response?.data?.message || err.message || 'Google login failed. Please try again.');
     } finally {
       setLoading(false);
     }

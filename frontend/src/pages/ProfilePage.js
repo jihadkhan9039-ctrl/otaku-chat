@@ -7,7 +7,9 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { resolveMediaUrl } from '../utils/media';
 
-const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+import { API_URL } from '../config';
+
+const API = API_URL;
 
 const DefaultAvatar = ({ name, size = 100 }) => (
   <div className="avatar-default" style={{

@@ -3,9 +3,10 @@
 // ================================
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { API_URL } from '../config';
 
 const AuthContext = createContext(null);
-const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API = API_URL;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);

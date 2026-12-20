@@ -2,10 +2,7 @@
 // MEDIA URL HELPER
 // Backend stores uploaded media as relative paths like "/uploads/..."
 // ================================
-const BACKEND_URL =
-  process.env.REACT_APP_BACKEND_URL ||
-  process.env.REACT_APP_SOCKET_URL ||
-  'http://localhost:5000';
+import { BACKEND_URL } from '../config';
 
 export const resolveMediaUrl = (url) => {
   if (!url || typeof url !== 'string') return '';

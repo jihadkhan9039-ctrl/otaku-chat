@@ -16,6 +16,7 @@ import MarketPage from './pages/MarketPage';
 import LoginPage from './pages/LoginPage';
 import AdminPage from './pages/AdminPage';
 import Navbar from './components/Navbar';
+import { GOOGLE_CLIENT_ID } from './config';
 
 // Protected Route wrapper
 const ProtectedRoute = ({ children }) => {
@@ -83,7 +84,7 @@ function AppContent() {
 
 function App() {
   return (
-    <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID || 'YOUR_CLIENT_ID'}>
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <AuthProvider>
         <AppContent />
       </AuthProvider>

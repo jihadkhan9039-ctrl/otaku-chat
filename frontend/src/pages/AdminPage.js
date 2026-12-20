@@ -5,8 +5,9 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { resolveMediaUrl } from '../utils/media';
+import { API_URL } from '../config';
 
-const API = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+const API = API_URL;
 
 const adminAxios = () => {
   const token = localStorage.getItem('otaku_admin_token');
